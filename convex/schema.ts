@@ -106,9 +106,9 @@ export default defineSchema({
     planTier: v.optional(
       v.union(v.literal("free"), v.literal("pro"), v.literal("max")),
     ),
-    /** Stripe customer ID for subscriptions */
+    /** Legacy billing field retained so existing documents still validate */
     stripeCustomerId: v.optional(v.string()),
-    /** Stripe subscription ID (for upgrades within paid plans) */
+    /** Legacy billing field retained so existing documents still validate */
     stripeSubscriptionId: v.optional(v.string()),
     /** Timestamp (ms) of next credit renewal. On renew, add 1 month to this. */
     renewDate: v.optional(v.number()),
@@ -190,7 +190,7 @@ export default defineSchema({
     amountCents: v.optional(v.number()),
     /** Currency code, e.g. "usd" */
     currency: v.optional(v.string()),
-    /** Payment provider reference (Stripe payment intent ID, etc.) for idempotency */
+    /** Optional payment reference for idempotency */
     paymentId: v.optional(v.string()),
     /** How the purchase was made */
     source: v.optional(
@@ -237,7 +237,7 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_opinion_user", ["opinionId", "userId"]),
 
-  // ── Stripe Subscriptions ───────────────────────────────────────────────
+  // ── Legacy subscriptions (kept so existing documents still validate) ──
   subscriptions: defineTable({
     userId: v.string(),
     stripeCustomerId: v.optional(v.string()),

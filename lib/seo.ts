@@ -1,10 +1,12 @@
 /**
  * SEO config — base URL, site name, default metadata.
- * Uses SITE_URL from env (e.g. https://ezcharts.com) or Vercel URL.
+ * Uses SITE_URL from env or the demo production URL.
  */
 const baseUrl =
   process.env.SITE_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://ezcharts.com");
+  (process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "https://ez2chart.kbueno-studio.com");
 
 export const siteConfig = {
   name: "Ez2Chart",

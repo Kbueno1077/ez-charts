@@ -30,9 +30,6 @@ interface DowngradeLimitModalProps {
   targetTier: PlanTier;
   targetTierLabel: string;
   onSuccess?: () => void;
-  /** When true, Confirm redirects to Stripe billing portal instead of applyDowngrade */
-  hasPaidSubscription?: boolean;
-  onPaidDowngrade?: () => Promise<void>;
 }
 
 type ItemType = "charts" | "slides" | "documents";
@@ -68,8 +65,6 @@ export function DowngradeLimitModal({
   targetTier,
   targetTierLabel,
   onSuccess,
-  hasPaidSubscription,
-  onPaidDowngrade,
 }: DowngradeLimitModalProps) {
   const [selectedCharts, setSelectedCharts] = useState<Set<string>>(new Set());
   const [selectedSlides, setSelectedSlides] = useState<Set<string>>(new Set());
@@ -158,20 +153,14 @@ export function DowngradeLimitModal({
     if (!canAccept) return;
     setSubmitting(true);
     try {
-      if (hasPaidSubscription && onPaidDowngrade) {
-        await onPaidDowngrade();
-        onOpenChange(false);
-        onSuccess?.();
-      } else {
-        await applyDowngrade({
-          targetTier,
-          chartIdsToKeep: Array.from(selectedCharts) as Id<"charts">[],
-          slideIdsToKeep: Array.from(selectedSlides) as Id<"slides">[],
-          documentIdsToKeep: Array.from(selectedDocs) as Id<"documents">[],
-        });
-        onOpenChange(false);
-        onSuccess?.();
-      }
+      await applyDowngrade({
+        targetTier,
+        chartIdsToKeep: Array.from(selectedCharts) as Id<"charts">[],
+        slideIdsToKeep: Array.from(selectedSlides) as Id<"slides">[],
+        documentIdsToKeep: Array.from(selectedDocs) as Id<"documents">[],
+      });
+      onOpenChange(false);
+      onSuccess?.();
     } catch {
       // TODO: toast error
     } finally {
@@ -357,8 +346,6 @@ export function DowngradeLimitModal({
             >
               {submitting ? (
                 <Loader2 className="size-4 animate-spin" />
-              ) : hasPaidSubscription ? (
-                "Manage in Billing"
               ) : (
                 "Confirm downgrade"
               )}

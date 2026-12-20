@@ -1,19 +1,16 @@
 /**
- * Credit purchase history — records when users buy credits.
+ * Credit history — records when users add credits.
  *
  * Usage:
  *
- * 1. Record a purchase (from BuyCustomCreditsDialog after payment success):
+ * 1. Record demo credits:
  *    await convex.mutation(api.credits.creditPurchases.record, {
  *      credits: 100,
  *      planTier: "pro",
- *      amountCents: 250,  // $2.50
- *      currency: "usd",
- *      paymentId: "pi_xxx",  // Stripe id for idempotency
- *      source: "one_time",
+ *      source: "promo",
  *    });
  *
- * 2. List user's purchase history:
+ * 2. List user's credit history:
  *    const purchases = useQuery(api.credits.creditPurchases.list, { limit: 20 });
  *
  * 3. Record without adding to balance (tracking only):
@@ -42,6 +39,8 @@ const sourceValidator = v.optional(
   ),
 );
 
+const MAX_DEMO_CREDITS = 1000;
+
 /**
  * List credit purchases for the authenticated user, newest first.
  */
@@ -64,9 +63,8 @@ export const list = query({
 });
 
 /**
- * Record a credit purchase for the authenticated user.
+ * Record credits for the authenticated user.
  * Optionally adds the credits to the user's balance (default: true).
- * Use paymentId when integrating Stripe to prevent duplicate credits on webhook retries.
  */
 export const record = mutation({
   args: {
@@ -83,6 +81,10 @@ export const record = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
     const userId = identity.subject;
+
+    if (args.credits < 1 || args.credits > MAX_DEMO_CREDITS) {
+      throw new Error(`Credits must be between 1 and ${MAX_DEMO_CREDITS}`);
+    }
 
     const addToBalance = args.addToBalance ?? true;
 

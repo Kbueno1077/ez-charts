@@ -22,8 +22,6 @@ import type * as crons from "../crons.js";
 import type * as documents_documents from "../documents/documents.js";
 import type * as http from "../http.js";
 import type * as opinions_opinions from "../opinions/opinions.js";
-import type * as stripe_stripe from "../stripe/stripe.js";
-import type * as stripe_subscriptions from "../stripe/subscriptions.js";
 import type * as tiers_planLimits from "../tiers/planLimits.js";
 import type * as tiers_tierLimits from "../tiers/tierLimits.js";
 import type * as userSettings from "../userSettings.js";
@@ -49,8 +47,6 @@ declare const fullApi: ApiFromModules<{
   "documents/documents": typeof documents_documents;
   http: typeof http;
   "opinions/opinions": typeof opinions_opinions;
-  "stripe/stripe": typeof stripe_stripe;
-  "stripe/subscriptions": typeof stripe_subscriptions;
   "tiers/planLimits": typeof tiers_planLimits;
   "tiers/tierLimits": typeof tiers_tierLimits;
   userSettings: typeof userSettings;

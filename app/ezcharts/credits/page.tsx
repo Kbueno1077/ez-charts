@@ -82,7 +82,7 @@ export default function CreditsPage() {
               Credits
             </h1>
             <p className="mt-1 text-[14px] text-[#3D4035]/60">
-              Manage your AI usage and top up when needed.
+              Manage your AI usage in this demo.
             </p>
           </div>
 
@@ -112,14 +112,14 @@ export default function CreditsPage() {
                   className="w-full gap-2 rounded-xl bg-[#6C5DD3] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#5a4dbf]"
                 >
                   <Plus className="size-4" />
-                  Buy credits
+                  Add demo credits
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => setPlansDialogOpen(true)}
                   className="w-full rounded-xl border-[#6C5DD3]/30 bg-white/60 px-5 py-2.5 text-[14px] font-medium text-[#6C5DD3] hover:bg-[#6C5DD3]/10"
                 >
-                  Upgrade plan
+                  Change plan
                 </Button>
               </div>
             </div>
@@ -139,7 +139,7 @@ export default function CreditsPage() {
               Activity
             </h2>
             <p className="mt-1 text-[13px] text-[#3D4035]/55">
-              Credits spent on AI chat and added from purchases.
+              Credits spent on AI chat and added in this demo.
             </p>
 
             <div className="mt-6 flex-1 space-y-1 overflow-y-auto">
@@ -150,7 +150,7 @@ export default function CreditsPage() {
             </div>
           ) : activityPage.length === 0 ? (
             <div className="py-12 text-center text-[14px] text-[#3D4035]/50">
-              No activity yet. Start a chat or buy credits to see your history.
+              No activity yet. Start a chat or add demo credits to see your history.
             </div>
           ) : (
             <>
@@ -234,7 +234,7 @@ export default function CreditsPage() {
                           Credits added
                         </p>
                         <p className="text-[12px] text-[#3D4035]/50 capitalize">
-                          {item.source?.replace("_", " ") ?? "Purchase"}
+                          {item.source?.replace("_", " ") ?? "Demo"}
                         </p>
                         <p className="mt-0.5 text-[11px] text-[#3D4035]/40">
                           {formatDate(item.createdAt)}

@@ -2,32 +2,26 @@ import Link from "next/link";
 import { Check, Coffee, Crown, Zap } from "lucide-react";
 import { TIER_DOC, type PlanTier } from "@/lib/tiers/tier-limits";
 
-const PRICES: Record<PlanTier, string> = {
-  free: "$0",
-  pro: "$4.99",
-  max: "$9.99",
-};
-
 const TIERS: PlanTier[] = ["free", "pro", "max"];
 const ICONS = { free: Coffee, pro: Zap, max: Crown } as const;
 
 export function PricingSection() {
   return (
     <section
-      id="pricing"
+      id="plans"
       className="scroll-mt-20 mx-4 mb-4 rounded-[3rem] bg-white py-24 my-20 shadow-sm"
     >
       <div className="mx-auto max-w-7xl px-6">
         <div className="mb-16 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <p className="max-w-sm pb-2 text-sm font-medium leading-relaxed text-slate-500">
-            Choose the plan that fits. Free to explore, Pro and Max when you
-            need more.
+            Explore Free, Pro, and Max in this demo. Switch plans anytime while
+            you try the product.
           </p>
           <div className="max-w-xl text-right md:ml-auto">
             <h2 className="text-3xl font-medium uppercase leading-tight tracking-tight text-slate-900 md:text-5xl">
-              Pricing plans <br />
+              Demo plans <br />
               <span className="text-slate-400">
-                Start for free and scale as you grow.
+                Try every tier. No payment required.
               </span>
             </h2>
           </div>
@@ -37,7 +31,6 @@ export function PricingSection() {
           {TIERS.map((tier) => {
             const Icon = ICONS[tier];
             const doc = TIER_DOC[tier];
-            const price = PRICES[tier];
             const isPro = tier === "pro";
 
             const bullets = doc.bullets;
@@ -73,14 +66,7 @@ export function PricingSection() {
                 <div
                   className={`mb-6 text-4xl font-bold tracking-tight ${isPro ? "text-white" : "text-slate-900"}`}
                 >
-                  {price}
-                  {tier !== "free" && (
-                    <span
-                      className={`text-base font-normal ${isPro ? "text-white/60" : "text-slate-400"}`}
-                    >
-                      /mo
-                    </span>
-                  )}
+                  Demo
                 </div>
                 <p
                   className={`mb-8 text-sm font-medium ${isPro ? "text-white/70" : "text-slate-500"}`}
@@ -116,11 +102,7 @@ export function PricingSection() {
                       : "border border-slate-200 text-slate-600 hover:bg-slate-900 hover:text-white"
                   }`}
                 >
-                  {tier === "free"
-                    ? "Start free"
-                    : tier === "pro"
-                      ? "Get Started"
-                      : "Get Max"}
+                  {tier === "free" ? "Start demo" : "Try demo"}
                 </Link>
               </div>
             );

@@ -15,7 +15,8 @@ function isPublicPath(pathname: string): boolean {
     return true;
   if (pathname === "/about" || pathname === "/contact") return true;
   if (pathname === "/privacy" || pathname === "/terms") return true;
-  if (pathname === "/examples") return true;
+  if (pathname === "/examples" || pathname === "/opinions") return true;
+  if (pathname === "/sitemap.xml" || pathname === "/robots.txt") return true;
   if (pathname.startsWith("/present/")) return true;
   return false;
 }

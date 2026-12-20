@@ -65,12 +65,12 @@ export default function TermsPage() {
 
             <section>
               <h2 className="mb-3 text-lg font-semibold text-slate-900">
-                5. Subscription and Payments
+                5. Demo Access
               </h2>
               <p>
-                Paid plans are billed according to the pricing displayed at the
-                time of purchase. You may cancel your subscription at any time.
-                Refunds are handled in accordance with our refund policy.
+                Ez2Chart is provided as a demo. Plan tiers and credits are for
+                demonstration only. No payment is collected, and no paid
+                subscription is created when you switch plans.
               </p>
             </section>
 

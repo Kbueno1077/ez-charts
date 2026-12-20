@@ -10,14 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/convex/_generated/api";
 import { cn } from "@/lib/utils";
-import { useAction } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
+import { authClient } from "@/lib/(auth)/auth-client";
 import { ArrowRight, Coins, Loader2 } from "lucide-react";
 import { useState } from "react";
 
-const CREDITS_PER_DOLLAR = 40;
-
-/** Stripe minimum is $0.50 — show minimum credits in UI */
-const MIN_CREDITS_FOR_STRIPE = Math.ceil((50 / 100) * CREDITS_PER_DOLLAR);
+const MIN_CREDITS = 1;
+const MAX_CREDITS = 1000;
 
 interface BuyCustomCreditsDialogProps {
   open: boolean;
@@ -28,14 +27,13 @@ export function BuyCustomCreditsDialog({
   open,
   onOpenChange,
 }: BuyCustomCreditsDialogProps) {
+  const { data: session } = authClient.useSession();
+  const settings = useQuery(api.userSettings.get, session?.user ? {} : "skip");
+  const recordCredits = useMutation(api.credits.creditPurchases.record);
   const [creditsInput, setCreditsInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const credits = Math.max(0, parseInt(creditsInput, 10) || 0);
-  const priceDollars = credits / CREDITS_PER_DOLLAR;
-  const canContinue = credits >= MIN_CREDITS_FOR_STRIPE;
-
-  const createCheckout = useAction(api.stripe.stripe.createCreditPurchaseCheckout);
-
+  const canContinue = credits >= MIN_CREDITS && credits <= MAX_CREDITS;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleContinue() {
@@ -43,16 +41,15 @@ export function BuyCustomCreditsDialog({
     setError(null);
     setIsSubmitting(true);
     try {
-      const base =
-        typeof window !== "undefined" ? window.location.origin : "";
-      const { url } = await createCheckout({
+      const planTier = (settings?.planTier ?? "free") as "free" | "pro" | "max";
+      await recordCredits({
         credits,
-        successUrl: `${base}/ezcharts/credits?checkout=success`,
-        cancelUrl: `${base}/ezcharts/credits`,
+        planTier,
+        source: "promo",
       });
-      if (url) window.location.assign(url);
+      onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to start checkout");
+      setError(e instanceof Error ? e.message : "Failed to add demo credits");
     } finally {
       setIsSubmitting(false);
     }
@@ -70,11 +67,10 @@ export function BuyCustomCreditsDialog({
       >
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-[22px] font-semibold tracking-tight text-[#3D4035]">
-            Buy custom credits
+            Add demo credits
           </DialogTitle>
           <p className="text-[13px] text-[#3D4035]/55">
-            Add credits on demand at {CREDITS_PER_DOLLAR} credits per dollar
-            (min. {MIN_CREDITS_FOR_STRIPE} credits).
+            Add credits for this demo. No payment is required.
           </p>
         </DialogHeader>
 
@@ -89,7 +85,8 @@ export function BuyCustomCreditsDialog({
             <Input
               id="credits-input"
               type="number"
-              min={MIN_CREDITS_FOR_STRIPE}
+              min={MIN_CREDITS}
+              max={MAX_CREDITS}
               step={10}
               placeholder="e.g. 100"
               value={creditsInput}
@@ -127,9 +124,7 @@ export function BuyCustomCreditsDialog({
                 )}
               </span>
             </div>
-            <span className="text-[17px] font-bold tabular-nums text-[#3D4035]">
-              {credits > 0 ? `$${priceDollars.toFixed(2)}` : "—"}
-            </span>
+            <span className="text-[17px] font-bold text-[#3D4035]">Demo</span>
           </div>
 
           <Button
@@ -141,7 +136,7 @@ export function BuyCustomCreditsDialog({
               <Loader2 className="size-5 animate-spin" />
             ) : (
               <>
-                Continue
+                Add credits
                 <ArrowRight className="size-4" />
               </>
             )}

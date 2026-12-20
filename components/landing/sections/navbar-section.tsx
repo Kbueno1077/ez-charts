@@ -121,10 +121,10 @@ export function LandingNavbar() {
                   Templates
                 </Link>
                 <a
-                  href="#pricing"
+                  href="#plans"
                   className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
                 >
-                  Pricing
+                  Plans
                 </a>
                 <Link
                   href="/contact"
@@ -174,10 +174,10 @@ export function LandingNavbar() {
                       Templates
                     </Link>
                     <a
-                      href="#pricing"
+                      href="#plans"
                       className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
                     >
-                      Pricing
+                      Plans
                     </a>
                     <Link
                       href="/contact"

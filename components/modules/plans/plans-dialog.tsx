@@ -8,13 +8,12 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { authClient } from "@/lib/(auth)/auth-client";
 import { TIER_DOC, TIER_LIMITS, type PlanTier } from "@/lib/tiers/tier-limits";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Coins, Loader2, Zap } from "lucide-react";
 import { useState } from "react";
-import { CancelSubscriptionModal } from "./cancel-subscription-modal";
 import { DowngradeLimitModal } from "./downgrade-limit-modal";
 
 export type { PlanTier };
@@ -23,11 +22,10 @@ const PLANS: {
   tier: PlanTier;
   label: string;
   credits: number;
-  price: string;
 }[] = [
-  { tier: "free", label: "Free", credits: 100, price: "$0" },
-  { tier: "pro", label: "Pro", credits: 250, price: "$4.99/mo" },
-  { tier: "max", label: "Max", credits: 600, price: "$9.99/mo" },
+  { tier: "free", label: "Free", credits: 100 },
+  { tier: "pro", label: "Pro", credits: 250 },
+  { tier: "max", label: "Max", credits: 600 },
 ];
 
 interface PlansDialogProps {
@@ -38,10 +36,6 @@ interface PlansDialogProps {
 export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
   const { data: session } = authClient.useSession();
   const settings = useQuery(api.userSettings.get, session?.user ? {} : "skip");
-  const activeSubscription = useQuery(
-    api.stripe.subscriptions.getActive,
-    session?.user ? {} : "skip",
-  );
   const charts = useQuery(api.charts.charts.list, session?.user ? {} : "skip");
   const slides = useQuery(api.charts.slides.list, session?.user ? {} : "skip");
   const documents = useQuery(
@@ -49,9 +43,7 @@ export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
     session?.user ? {} : "skip",
   );
   const upsertPlan = useMutation(api.userSettings.upsert);
-  const createCheckout = useAction(api.stripe.stripe.createCheckoutSession);
-  const [checkoutLoading, setCheckoutLoading] = useState<PlanTier | null>(null);
-  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [switching, setSwitching] = useState<PlanTier | null>(null);
   const [downgradeModal, setDowngradeModal] = useState<{
     open: boolean;
     targetTier: PlanTier;
@@ -78,20 +70,8 @@ export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
     const isDowngrade =
       (tier === "free" && currentTier !== "free") ||
       (tier === "pro" && currentTier === "max");
-    const isUpgrade =
-      (tier === "pro" && currentTier === "free") ||
-      (tier === "max" && currentTier !== "max");
 
-    // Paid user downgrading → show Cancel modal (no "choose what stays")
-    const hasPaidSub = !!(settings?.stripeCustomerId ?? activeSubscription);
-    if (isDowngrade && hasPaidSub) {
-      setCancelModalOpen(true);
-      return;
-    }
-
-    // Promo tier (no Stripe) downgrading with overflow → choose what stays
-    const needsSelectionModal = isDowngrade && hasOverflowForTier(tier);
-    if (needsSelectionModal) {
+    if (isDowngrade && hasOverflowForTier(tier)) {
       const plan = PLANS.find((p) => p.tier === tier);
       setDowngradeModal({
         open: true,
@@ -101,62 +81,14 @@ export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
       return;
     }
 
-    // Paid upgrade → Stripe Checkout (cancel old sub first if Pro→Max)
-    if (isUpgrade && (tier === "pro" || tier === "max")) {
-      try {
-        setCheckoutLoading(tier);
-        const base =
-          typeof window !== "undefined" ? window.location.origin : "";
-        const subscriptionId =
-          settings?.stripeSubscriptionId ??
-          activeSubscription?.stripeSubscriptionId;
-        const customerId =
-          settings?.stripeCustomerId ??
-          activeSubscription?.stripeCustomerId;
-        const isProToMax = currentTier === "pro" && tier === "max";
-
-        const { url } = await createCheckout({
-          plan: tier,
-          successUrl: `${base}/ezcharts/user?checkout=success`,
-          cancelUrl: `${base}/ezcharts/user`,
-          ...(isProToMax && subscriptionId && customerId
-            ? {
-                stripeCustomerId: customerId,
-                subscriptionIdToCancel: subscriptionId,
-              }
-            : {}),
-        });
-        if (url) window.location.assign(url);
-      } catch (err) {
-        console.error("Checkout error:", err);
-        setCheckoutLoading(null);
-      }
-      return;
-    }
-
-    // Downgrade from paid plan without overflow → handled by Cancel modal
-    // Downgrade from promo tier (no Stripe) without overflow → direct update
-    if (isDowngrade && (currentTier === "pro" || currentTier === "max")) {
-      const customerId = settings?.stripeCustomerId;
-      if (!customerId) {
-        try {
-          await upsertPlan({ planTier: tier });
-          onOpenChange(false);
-        } catch {
-          // Error handling
-        }
-        return;
-      }
-      // Has customerId — cancel modal already shown above
-      return;
-    }
-
-    // Free tier selection → direct update
     try {
+      setSwitching(tier);
       await upsertPlan({ planTier: tier });
       onOpenChange(false);
     } catch {
       // Error handling - could add toast
+    } finally {
+      setSwitching(null);
     }
   }
 
@@ -169,10 +101,10 @@ export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
         <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
           <DialogHeader className="mb-8 shrink-0 space-y-2">
             <DialogTitle className="text-[22px] font-semibold tracking-tight text-[#3D4035] sm:text-[28px]">
-              Pick your pace
+              Demo plans
             </DialogTitle>
             <p className="text-[14px] text-[#3D4035]/55 sm:text-[15px]">
-              Credits fuel the AI. Top up whenever you need.
+              Switch tiers freely in this demo. Credits fuel the AI.
             </p>
           </DialogHeader>
 
@@ -234,17 +166,17 @@ export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
                     <div className="flex shrink-0 flex-col items-end gap-3">
                       <span
                         className={cn(
-                          "text-[22px] sm:text-[24px] font-bold tabular-nums",
+                          "text-[22px] sm:text-[24px] font-bold",
                           isPro ? "text-white" : "text-[#3D4035]",
                         )}
                       >
-                        {plan.price}
+                        Demo
                       </span>
                       {!isCurrent ? (
                         <Button
                           size="sm"
                           onClick={() => handleSelectPlan(plan.tier)}
-                          disabled={checkoutLoading !== null}
+                          disabled={switching !== null}
                           className={cn(
                             "gap-2 rounded-xl text-[13px] sm:text-[14px] font-semibold px-4 py-2",
                             isPro
@@ -254,11 +186,11 @@ export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
                                 : "border border-[#3D4035]/25 bg-transparent text-[#3D4035]/80 hover:bg-[#3D4035]/5",
                           )}
                         >
-                          {checkoutLoading === plan.tier ? (
+                          {switching === plan.tier ? (
                             <Loader2 className="size-3 animate-spin" />
                           ) : (
                             <>
-                              {isUpgrade ? "Upgrade" : "Cancel"}
+                              {isUpgrade ? "Try plan" : "Switch"}
                               <ArrowRight className="size-3" />
                             </>
                           )}
@@ -302,29 +234,17 @@ export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
           </div>
 
           <p className="mt-6 text-[12px] sm:text-[13px] text-[#3D4035]/55 text-center max-w-xl mx-auto">
-            Upgrading replaces your current plan. Unused credits from your
-            previous plan do not carry over—you&apos;ll receive the new
-            plan&apos;s credits.
+            Switching plans updates your demo credits to the selected tier.
           </p>
         </div>
       </DialogContent>
 
-      <CancelSubscriptionModal
-        open={cancelModalOpen}
-        onOpenChange={setCancelModalOpen}
-        onSuccess={() => onOpenChange(false)}
-        stripeCustomerId={
-          settings?.stripeCustomerId ??
-          activeSubscription?.stripeCustomerId
-        }
-      />
       <DowngradeLimitModal
         open={downgradeModal.open}
         onOpenChange={(o) => setDowngradeModal((p) => ({ ...p, open: o }))}
         targetTier={downgradeModal.targetTier}
         targetTierLabel={downgradeModal.targetLabel}
         onSuccess={() => onOpenChange(false)}
-        hasPaidSubscription={false}
       />
     </Dialog>
   );

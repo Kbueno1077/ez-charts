@@ -258,7 +258,7 @@ function AppNavbarInner() {
             onClick={() => setPlansDialogOpen(true)}
             className="rounded-lg bg-[#7c6ee8] px-3 text-[11px] font-semibold text-white hover:bg-[#6b5dd4]"
           >
-            Upgrade
+            Plans
           </Button>
         )}
       </div>
