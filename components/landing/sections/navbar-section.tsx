@@ -96,7 +96,7 @@ export function LandingNavbar() {
               />
             </div>
             <Image
-              src="/EZ Charts.png"
+              src="/ez2chart-wordmark.png"
               alt="Ez2Chart"
               width={150}
               height={80}
