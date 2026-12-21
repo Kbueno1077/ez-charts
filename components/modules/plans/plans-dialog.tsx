@@ -170,7 +170,7 @@ export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
                           isPro ? "text-white" : "text-[#3D4035]",
                         )}
                       >
-                        Demo
+                        $x.xx
                       </span>
                       {!isCurrent ? (
                         <Button

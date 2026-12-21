@@ -1,6 +1,7 @@
+import { resolveConvexSiteUrl } from "@/lib/(auth)/convex-site-url";
 import { NextResponse } from "next/server";
 
-const CONVEX_SITE_URL = process.env.NEXT_PUBLIC_CONVEX_SITE_URL;
+const CONVEX_SITE_URL = resolveConvexSiteUrl();
 
 /**
  * Proxy for Convex set-password endpoint.

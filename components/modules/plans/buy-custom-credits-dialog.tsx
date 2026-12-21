@@ -124,7 +124,9 @@ export function BuyCustomCreditsDialog({
                 )}
               </span>
             </div>
-            <span className="text-[17px] font-bold text-[#3D4035]">Demo</span>
+            <span className="text-[17px] font-bold tabular-nums text-[#3D4035]">
+              $x.xx
+            </span>
           </div>
 
           <Button

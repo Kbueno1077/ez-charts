@@ -66,7 +66,14 @@ export function PricingSection() {
                 <div
                   className={`mb-6 text-4xl font-bold tracking-tight ${isPro ? "text-white" : "text-slate-900"}`}
                 >
-                  Demo
+                  $x.xx
+                  {tier !== "free" && (
+                    <span
+                      className={`text-base font-normal ${isPro ? "text-white/60" : "text-slate-400"}`}
+                    >
+                      /mo
+                    </span>
+                  )}
                 </div>
                 <p
                   className={`mb-8 text-sm font-medium ${isPro ? "text-white/70" : "text-slate-500"}`}
