@@ -1,17 +1,26 @@
 "use client";
 
-import { createContext, useContext, useCallback, useEffect, useRef } from "react";
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
 import { useChat } from "@ai-sdk/react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { generateChartImageUrl } from "@/lib/chart-image-utils";
+import { generateChartImageUrl } from "@/lib/chart/chart-image-utils";
 import type {
   AttachedChartContext,
   LoadedDocument,
 } from "@/stores/chatbot-store";
-import { useChatbotStore } from "@/stores/chatbot-store";
+import {
+  deleteAttachedBlobsOnUnload,
+  useChatbotStore,
+} from "@/stores/chatbot-store";
 import { useChartsStore } from "@/stores/charts-store";
-import { fromChartKey } from "@/lib/chart-keys";
+import { fromChartKey } from "@/lib/chart/chart-keys";
 
 type UseChatReturn = ReturnType<typeof useChat>;
 
@@ -35,7 +44,9 @@ interface ChatContextValue {
   addFiles: (files: FileList | File[]) => void;
   removeFile: (index: number) => void;
   clearFiles: () => void;
-  attachedChartContext: ReturnType<typeof useChatbotStore.getState>["attachedChartContext"];
+  attachedChartContext: ReturnType<
+    typeof useChatbotStore.getState
+  >["attachedChartContext"];
   setAttachedChartContext: (ctx: AttachedChartContext | null) => void;
   /** Chart that will be sent with next message (explicit attach or current from AI Builds) */
   effectiveChartContext: EffectiveChartContext | null;
@@ -72,10 +83,16 @@ interface SerializedMessage {
   tokenUsage?: TokenUsage;
 }
 
-/** Parse structured output from text (JSON with message, chartType, title, data) */
+/** Parse structured output from text (JSON with message, chartType, title, data, chartSettings) */
 function parseStructuredOutput(
   text: string,
-): { message?: string; chartType?: string; title?: string; data?: unknown } | null {
+): {
+  message?: string;
+  chartType?: string;
+  title?: string;
+  data?: unknown;
+  chartSettings?: Record<string, unknown>;
+} | null {
   try {
     const parsed = JSON.parse(text) as Record<string, unknown>;
     if (parsed && typeof parsed === "object") return parsed;
@@ -165,12 +182,77 @@ function serializeMessage(
   return { message, result };
 }
 
-/** Process chart data: inject image/logo URLs for image-style charts */
+/**
+ * Detect key-value shaped Rosencharts (horizontal-bar, vertical-bar, breakdown,
+ * benchmark, funnel, pie, donut, fillable, half-donut …).
+ * These are the charts where `value` must be a number and extra fields like
+ * `series` are not part of the schema.
+ */
+function isKeyValueChart(chartType: string): boolean {
+  if (chartType.startsWith("shadcn:")) return false;
+  if (
+    chartType === "horizontal-bar-multi" ||
+    chartType === "vertical-bar-multi"
+  )
+    return false;
+  if (chartType.includes("line") || chartType.includes("area")) return false;
+  if (
+    chartType.includes("treemap") ||
+    chartType.includes("scatter") ||
+    chartType.includes("bubble")
+  )
+    return false;
+  return true;
+}
+
+/** Process chart data: unwrap Shadcn-style wrapper if present, coerce value to
+ *  number for key-value charts, and inject image/logo URLs for image-style charts. */
 function processChartData(
   chartType: string,
   data: unknown,
 ): Array<Record<string, unknown>> {
-  let processed = (data as Array<Record<string, unknown>>) ?? [];
+  // Unwrap { _data: [...], _seriesColors: ... } if the model used the Shadcn
+  // format for a Rosencharts chart.
+  let rawData: unknown = data;
+  if (
+    !chartType.startsWith("shadcn:") &&
+    rawData !== null &&
+    typeof rawData === "object" &&
+    !Array.isArray(rawData) &&
+    "_data" in (rawData as object)
+  ) {
+    const inner = (rawData as Record<string, unknown>)._data;
+    if (Array.isArray(inner)) rawData = inner;
+  }
+
+  let processed = (rawData as Array<Record<string, unknown>>) ?? [];
+
+  // Coerce string → number for key-value chart items.
+  // The AI occasionally returns value as a string (e.g. "18450") or wraps the
+  // real number inside a `series` array. Normalize both cases here.
+  if (isKeyValueChart(chartType) && Array.isArray(processed)) {
+    processed = processed.map((item) => {
+      if (typeof item.value === "number") return item;
+      const fromString =
+        typeof item.value === "string" ? Number(item.value) : NaN;
+      const seriesArr = Array.isArray(item.series)
+        ? (item.series as Array<{ value?: unknown }>)
+        : [];
+      const fromSeries =
+        seriesArr.length > 0 && typeof seriesArr[0]?.value === "number"
+          ? (seriesArr[0].value as number)
+          : NaN;
+      const coerced = !isNaN(fromString)
+        ? fromString
+        : !isNaN(fromSeries)
+          ? fromSeries
+          : 0;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { series: _series, ...rest } = item;
+      return { ...rest, value: coerced };
+    });
+  }
+
   if (chartType === "horizontal-bar-image") {
     processed = processed.map((item) => {
       const key = (item.key as string) ?? (item.name as string) ?? "";
@@ -194,7 +276,12 @@ function processChartData(
 /** Extract chart from structured output in a message */
 function extractChartFromMessage(msg: {
   parts?: Array<{ type?: string; text?: string }>;
-}): { chartType: string; title: string; data: unknown } | null {
+}): {
+  chartType: string;
+  title: string;
+  data: unknown;
+  chartSettings?: Record<string, unknown>;
+} | null {
   if (!msg.parts) return null;
   const combinedText = msg.parts
     .filter((p) => p?.type === "text" && p.text)
@@ -210,6 +297,10 @@ function extractChartFromMessage(msg: {
       chartType: structured.chartType,
       title: (structured.title as string) ?? "Chart",
       data: processedData,
+      ...(structured.chartSettings &&
+        Object.keys(structured.chartSettings).length > 0 && {
+          chartSettings: structured.chartSettings,
+        }),
     };
   }
   return null;
@@ -217,10 +308,10 @@ function extractChartFromMessage(msg: {
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const chat = useChat();
-  const createConversationMutation = useMutation(api.chat.createConversation);
-  const addMessageMutation = useMutation(api.chat.addMessage);
-  const documentsCreate = useMutation(api.documents.create);
-  const generateUploadUrl = useMutation(api.documents.generateUploadUrl);
+  const createConversationMutation = useMutation(api.chat.chat.createConversation);
+  const addMessageMutation = useMutation(api.chat.chat.addMessage);
+  const documentsCreate = useMutation(api.documents.documents.create);
+  const generateUploadUrl = useMutation(api.documents.documents.generateUploadUrl);
   const {
     input,
     setInput,
@@ -247,11 +338,21 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const unsavedCharts = useChartsStore((s) => s.unsavedCharts);
   const processedMessageIds = useRef<Set<string>>(new Set());
 
+  // Delete blob files on page unload (refresh, close) — same as new conversation
+  useEffect(() => {
+    const handler = () => deleteAttachedBlobsOnUnload();
+    window.addEventListener("beforeunload", handler);
+    window.addEventListener("pagehide", handler);
+    return () => {
+      window.removeEventListener("beforeunload", handler);
+      window.removeEventListener("pagehide", handler);
+    };
+  }, []);
+
   /** Current chart from AI Builds history — the one user has selected (or latest). Used when no explicit attachedChartContext. */
-  const currentChartFromHistory =
-    previewChartId
-      ? unsavedCharts.find((c) => c.id === previewChartId)
-      : unsavedCharts[unsavedCharts.length - 1] ?? null;
+  const currentChartFromHistory = previewChartId
+    ? unsavedCharts.find((c) => c.id === previewChartId)
+    : (unsavedCharts[unsavedCharts.length - 1] ?? null);
   const syncedMessageIds = useRef<Set<string>>(new Set());
   const syncInProgress = useRef(false);
 
@@ -264,8 +365,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     }
     const lastMsg = messages[messages.length - 1];
     const isStreaming = status === "streaming" || status === "submitted";
-    const lastIncomplete =
-      lastMsg?.role === "assistant" && isStreaming;
+    const lastIncomplete = lastMsg?.role === "assistant" && isStreaming;
 
     const toSync: (typeof messages)[number][] = [];
     for (const msg of messages) {
@@ -297,7 +397,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             setConversationId(convId);
           }
           await addMessageMutation({
-            conversationId: convId as import("@/convex/_generated/dataModel").Id<"chatConversations">,
+            conversationId:
+              convId as import("@/convex/_generated/dataModel").Id<"chatConversations">,
             message,
             result: result ?? undefined,
           });
@@ -337,9 +438,31 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       e?.preventDefault();
       const trimmed = input.trim();
       const hasFiles = attachedFiles.some((f) => f.parsedContent);
-      const chartContext = attachedChartContext ?? (currentChartFromHistory
-        ? { title: currentChartFromHistory.title, chartType: currentChartFromHistory.chartType, data: currentChartFromHistory.data }
-        : null);
+      const chartContext =
+        attachedChartContext ??
+        (currentChartFromHistory
+          ? (() => {
+              const existing =
+                (currentChartFromHistory as { chartSettings?: Record<string, unknown> })
+                  .chartSettings ?? {};
+              return {
+                title: currentChartFromHistory.title,
+                chartType: currentChartFromHistory.chartType,
+                data: currentChartFromHistory.data,
+                chartSettings: {
+                  ...existing,
+                  withTooltip:
+                    (existing.withTooltip as boolean | undefined) ??
+                    currentChartFromHistory.withTooltip ??
+                    true,
+                  withAnimation:
+                    (existing.withAnimation as boolean | undefined) ??
+                    currentChartFromHistory.withAnimation ??
+                    true,
+                },
+              };
+            })()
+          : null);
       const hasChart = !!chartContext;
       const hasLoadedDocs = loadedDocuments.length > 0;
 
@@ -349,7 +472,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
       const contextParts: string[] = [];
       const filesToSave = hasFiles
-        ? attachedFiles.filter((f) => f.parsedContent && !f.savedToDb)
+        ? attachedFiles.filter(
+            (f) => f.parsedContent && !f.savedToDb && f.file,
+          )
         : [];
       if (hasFiles) {
         const fileParts = attachedFiles
@@ -359,27 +484,35 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       }
       if (hasLoadedDocs) {
         const docParts = loadedDocuments.map(
-          (d) => `[Loaded document: ${d.name}]\n${d.content}`
+          (d) => `[Loaded document: ${d.name}]\n${d.content}`,
         );
         contextParts.push(...docParts);
       }
       if (hasChart && chartContext) {
-        const chartCtx = `[Attached chart: ${chartContext.title}]\nChart type: ${chartContext.chartType}\nData:\n${JSON.stringify(chartContext.data, null, 2)}`;
+        let chartCtx = `[Attached chart: ${chartContext.title}]\nChart type: ${chartContext.chartType}\nData:\n${JSON.stringify(chartContext.data, null, 2)}`;
+        if (chartContext.chartSettings && Object.keys(chartContext.chartSettings).length > 0) {
+          chartCtx += `\nCurrent chartSettings (preserve or update when user asks for display changes):\n${JSON.stringify(chartContext.chartSettings, null, 2)}`;
+        }
         contextParts.push(chartCtx);
       }
       if (contextParts.length > 0) {
         const combined = contextParts.join("\n\n");
-        messageText = messageText ? `${messageText}\n\n---\n${combined}` : combined;
+        messageText = messageText
+          ? `${messageText}\n\n---\n${combined}`
+          : combined;
       }
 
-      // Auto-save attached files to Convex when Save documents on DB is enabled
+      // Auto-save attached files to Convex when Save documents on DB is enabled (local files only)
       if (saveDocumentsOnDb && filesToSave.length > 0) {
         for (const af of filesToSave) {
+          if (!af.file) continue;
           try {
             const uploadUrl = await generateUploadUrl();
             const res = await fetch(uploadUrl, {
               method: "POST",
-              headers: { "Content-Type": af.file.type || "application/octet-stream" },
+              headers: {
+                "Content-Type": af.file.type || "application/octet-stream",
+              },
               body: af.file,
             });
             if (!res.ok) continue;
@@ -398,7 +531,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      const chartKey = selectedChartKey ?? (hasChart ? chartContext!.chartType : undefined);
+      const chartKey =
+        selectedChartKey ?? (hasChart ? chartContext!.chartType : undefined);
       chat.sendMessage(
         { text: messageText },
         chartKey ? { body: { selectedChartKey: chartKey } } : undefined,
@@ -434,12 +568,26 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     setAttachedChartContext(null);
     syncedMessageIds.current.clear();
     processedMessageIds.current.clear();
-  }, [chat, clearConversation, clearLoadedDocuments, setInput, clearFiles, setAttachedChartContext]);
+  }, [
+    chat,
+    clearConversation,
+    clearLoadedDocuments,
+    setInput,
+    clearFiles,
+    setAttachedChartContext,
+  ]);
 
   const effectiveChartContext: EffectiveChartContext | null = (() => {
-    const ctx = attachedChartContext ?? (currentChartFromHistory
-      ? { title: currentChartFromHistory.title, chartType: currentChartFromHistory.chartType, data: currentChartFromHistory.data }
-      : null);
+    const ctx =
+      attachedChartContext ??
+      (currentChartFromHistory
+        ? {
+            title: currentChartFromHistory.title,
+            chartType: currentChartFromHistory.chartType,
+            data: currentChartFromHistory.data,
+            chartSettings: (currentChartFromHistory as { chartSettings?: Record<string, unknown> }).chartSettings,
+          }
+        : null);
     if (!ctx) return null;
     return {
       ...ctx,

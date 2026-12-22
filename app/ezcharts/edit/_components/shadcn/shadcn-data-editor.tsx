@@ -4,20 +4,17 @@ import { useCallback, useMemo } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { unwrapShadcnData, wrapShadcnData } from "@/lib/shadcn-chart-data";
+import {
+  unwrapShadcnData,
+  wrapShadcnData,
+} from "@/lib/chart/shadcn-chart-data";
 import { FieldRow } from "../field-row";
 
-const SHADCN_CARTESIAN = ["shadcn:bar", "shadcn:area", "shadcn:line"];
-const SHADCN_PIE_LIKE = ["shadcn:pie", "shadcn:radial"];
-const SHADCN_RADAR = "shadcn:radar";
-
-function getCategoryKey(chartType: string): string {
-  return chartType === SHADCN_RADAR ? "subject" : "month";
-}
+const SHADCN_PIE_LIKE = ["shadcn:pie", "shadcn:donut", "shadcn:radial"];
 
 /** Default series when no data — generic names to avoid desktop/mobile hardcoding */
 function getDefaultNumericKeys(chartType: string): string[] {
-  if (chartType === SHADCN_RADAR) return ["A", "B", "C"];
+  if (chartType === "shadcn:radar") return ["A", "B", "C"];
   return ["series1", "series2", "series3"];
 }
 
@@ -33,7 +30,7 @@ export function ShadcnDataEditor({
   data,
   onChange,
 }: ShadcnDataEditorProps) {
-  const { rows } = unwrapShadcnData(data);
+  const { rows, categoryKey } = unwrapShadcnData(data, chartType);
 
   const updateRows = useCallback(
     (next: Record<string, string | number>[]) => {
@@ -75,29 +72,36 @@ export function ShadcnDataEditor({
       updateRows([...rows, { name: `Slice ${rows.length + 1}`, value: 0 }]);
       return;
     }
-    const catKey = getCategoryKey(chartType);
     const sample = rows[0];
     const numKeys = sample
       ? Object.keys(sample).filter(
-          (k) => k !== catKey && typeof (sample as Record<string, unknown>)[k] === "number",
+          (k) =>
+            k !== categoryKey &&
+            typeof (sample as Record<string, unknown>)[k] === "number",
         )
       : getDefaultNumericKeys(chartType);
 
     const defaults: Record<string, string | number> = {
-      [catKey]: chartType === SHADCN_RADAR ? `Subject ${rows.length + 1}` : `Row ${rows.length + 1}`,
+      [categoryKey]:
+        chartType === "shadcn:radar"
+          ? `Subject ${rows.length + 1}`
+          : `Row ${rows.length + 1}`,
     };
-    for (const k of numKeys.length ? numKeys : getDefaultNumericKeys(chartType)) {
+    for (const k of numKeys.length
+      ? numKeys
+      : getDefaultNumericKeys(chartType)) {
       defaults[k] = 0;
     }
     updateRows([...rows, defaults]);
-  }, [chartType, rows, updateRows, isPieLike]);
+  }, [chartType, rows, updateRows, isPieLike, categoryKey]);
 
   const addSeries = useCallback(() => {
-    const catKey = getCategoryKey(chartType);
     const sample = rows[0];
     const numKeys = sample
       ? Object.keys(sample).filter(
-          (k) => k !== catKey && typeof (sample as Record<string, unknown>)[k] === "number",
+          (k) =>
+            k !== categoryKey &&
+            typeof (sample as Record<string, unknown>)[k] === "number",
         )
       : [];
     const used = new Set(numKeys);
@@ -106,10 +110,17 @@ export function ShadcnDataEditor({
       name = `series${i}`;
       if (!used.has(name)) break;
     }
-    const next = rows.map((r) => ({ ...r, [name]: 0 })) as Record<string, string | number>[];
-    if (next.length === 0) next.push({ [catKey]: "Row 1", [name]: 0 } as Record<string, string | number>);
+    const next = rows.map((r) => ({ ...r, [name]: 0 })) as Record<
+      string,
+      string | number
+    >[];
+    if (next.length === 0)
+      next.push({ [categoryKey]: "Row 1", [name]: 0 } as Record<
+        string,
+        string | number
+      >);
     updateRows(next);
-  }, [chartType, rows, updateRows]);
+  }, [chartType, rows, updateRows, categoryKey]);
 
   const removeSeries = useCallback(
     (key: string) => {
@@ -119,7 +130,10 @@ export function ShadcnDataEditor({
           delete c[key];
           return c;
         })
-        .filter((r) => Object.keys(r).length > 0) as Record<string, string | number>[];
+        .filter((r) => Object.keys(r).length > 0) as Record<
+        string,
+        string | number
+      >[];
       updateRows(next.length ? next : []);
     },
     [rows, updateRows],
@@ -154,6 +168,7 @@ export function ShadcnDataEditor({
     <ShadcnCartesianDataEditor
       chartType={chartType}
       rows={rows}
+      categoryKey={categoryKey}
       onUpdateRows={updateRows}
       onAddRow={addRow}
       onAddSeries={addSeries}
@@ -164,7 +179,9 @@ export function ShadcnDataEditor({
   );
 }
 
-function getWrappedIfNeeded(data: unknown): { _data: unknown; _seriesColors?: Record<string, string> } | null {
+function getWrappedIfNeeded(
+  data: unknown,
+): { _data: unknown; _seriesColors?: Record<string, string> } | null {
   if (data && typeof data === "object" && "_data" in data) {
     return data as { _data: unknown; _seriesColors?: Record<string, string> };
   }
@@ -176,6 +193,7 @@ function getWrappedIfNeeded(data: unknown): { _data: unknown; _seriesColors?: Re
 function ShadcnCartesianDataEditor({
   chartType,
   rows,
+  categoryKey,
   onUpdateRows,
   onAddRow,
   onAddSeries,
@@ -185,6 +203,7 @@ function ShadcnCartesianDataEditor({
 }: {
   chartType: string;
   rows: Record<string, string | number>[];
+  categoryKey: string;
   onUpdateRows: (rows: Record<string, string | number>[]) => void;
   onAddRow: () => void;
   onAddSeries: () => void;
@@ -192,21 +211,23 @@ function ShadcnCartesianDataEditor({
   onRenameSeries: (oldKey: string, newKey: string) => void;
   onRemoveRow: (idx: number) => void;
 }) {
-  const catKey = getCategoryKey(chartType);
   const { seriesKeys, allKeys } = useMemo(() => {
     const sample = rows[0];
     const numeric = sample
       ? Object.keys(sample).filter(
-          (k) => k !== catKey && typeof (sample as Record<string, unknown>)[k] === "number",
+          (k) =>
+            k !== categoryKey &&
+            typeof (sample as Record<string, unknown>)[k] === "number",
         )
       : getDefaultNumericKeys(chartType);
     return {
       seriesKeys: numeric,
-      allKeys: [catKey, ...numeric],
+      allKeys: [categoryKey, ...numeric],
     };
-  }, [rows, catKey, chartType]);
+  }, [rows, categoryKey, chartType]);
 
-  const canRemoveSeries = seriesKeys.length > 1;
+  const isSingleSeriesOnly = chartType === "shadcn:bar-horizontal";
+  const canRemoveSeries = seriesKeys.length > 1 && !isSingleSeriesOnly;
 
   return (
     <div className="flex flex-col gap-4">
@@ -215,17 +236,19 @@ function ShadcnCartesianDataEditor({
           Data points
         </h3>
         <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onAddSeries}
-            aria-label="Add series"
-            title="Add series"
-            className="gap-1.5 text-[12px] text-[#6C5DD3] hover:text-[#5a4dbf]"
-          >
-            <Plus className="size-3.5" />
-            Add series
-          </Button>
+          {!isSingleSeriesOnly && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onAddSeries}
+              aria-label="Add series"
+              title="Add series"
+              className="gap-1.5 text-[12px] text-[#6C5DD3] hover:text-[#5a4dbf]"
+            >
+              <Plus className="size-3.5" />
+              Add series
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -249,32 +272,35 @@ function ShadcnCartesianDataEditor({
                 key={k}
                 className="flex min-w-[90px] flex-1 items-center gap-1 border-r border-black/[0.06] last:border-r-0"
               >
-                {k === catKey ? (
+                {k === categoryKey ? (
                   <span className="px-2 py-2 text-[11px] font-semibold uppercase text-[#3D4035]/70">
-                    {catKey}
+                    {categoryKey}
                   </span>
                 ) : (
                   <div className="flex min-w-0 flex-1 items-center gap-1 px-1 py-2">
                     <Input
                       defaultValue={k}
                       onBlur={(e) => {
-                        const v = e.target.value.trim().replace(/\s+/g, "_") || k;
-                        if (v !== k && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(v)) onRenameSeries(k, v);
+                        const v =
+                          e.target.value.trim().replace(/\s+/g, "_") || k;
+                        if (v !== k && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(v))
+                          onRenameSeries(k, v);
                       }}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                        if (e.key === "Enter")
+                          (e.target as HTMLInputElement).blur();
                       }}
                       className="h-7 rounded border-0 bg-transparent px-2 text-[11px] font-medium text-[#3D4035] focus-visible:ring-1"
                       placeholder="Series"
                     />
                     {canRemoveSeries && (
-                <button
-                  type="button"
-                  onClick={() => onRemoveSeries(k)}
-                  aria-label={`Remove series ${k}`}
-                  title={`Remove series ${k}`}
-                  className="shrink-0 rounded p-0.5 text-[#3D4035]/30 hover:bg-red-50 hover:text-red-500"
-                >
+                      <button
+                        type="button"
+                        onClick={() => onRemoveSeries(k)}
+                        aria-label={`Remove series ${k}`}
+                        title={`Remove series ${k}`}
+                        className="shrink-0 rounded p-0.5 text-[#3D4035]/30 hover:bg-red-50 hover:text-red-500"
+                      >
                         <X className="size-3" />
                       </button>
                     )}
@@ -282,18 +308,20 @@ function ShadcnCartesianDataEditor({
                 )}
               </div>
             ))}
-            <div className="flex min-w-[60px] shrink-0 items-center justify-center border-l border-black/[0.06] bg-[#3D4035]/[0.02] px-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onAddSeries}
-                aria-label="Add series"
-                title="Add series"
-                className="h-7 gap-1 px-2 text-[10px] text-[#6C5DD3] hover:text-[#5a4dbf]"
-              >
-                <Plus className="size-3" />
-              </Button>
-            </div>
+            {!isSingleSeriesOnly && (
+              <div className="flex min-w-[60px] shrink-0 items-center justify-center border-l border-black/[0.06] bg-[#3D4035]/[0.02] px-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onAddSeries}
+                  aria-label="Add series"
+                  title="Add series"
+                  className="h-7 gap-1 px-2 text-[10px] text-[#6C5DD3] hover:text-[#5a4dbf]"
+                >
+                  <Plus className="size-3" />
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Data rows */}
@@ -313,10 +341,15 @@ function ShadcnCartesianDataEditor({
                     onChange={(e) => {
                       const raw = e.target.value;
                       const num = parseFloat(raw);
-                      const merged = { ...item } as Record<string, string | number>;
+                      const merged = { ...item } as Record<
+                        string,
+                        string | number
+                      >;
                       merged[k] =
                         typeof item[k] === "number"
-                          ? (Number.isNaN(num) ? 0 : num)
+                          ? Number.isNaN(num)
+                            ? 0
+                            : num
                           : raw;
                       const next = [...rows];
                       next[idx] = merged;
@@ -342,7 +375,8 @@ function ShadcnCartesianDataEditor({
 
           {rows.length === 0 && (
             <div className="py-12 text-center text-[13px] text-[#3D4035]/40">
-              No data. Click &ldquo;Add row&rdquo; or &ldquo;Add series&rdquo; to start.
+              No data. Click &ldquo;Add row&rdquo; or &ldquo;Add series&rdquo;
+              to start.
             </div>
           )}
         </div>

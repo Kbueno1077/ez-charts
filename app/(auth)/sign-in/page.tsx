@@ -6,8 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/(auth)/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import Image from "next/image";
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { GoogleIcon } from "@/components/icons/google-icon";
 
 export default function SignInPage() {
@@ -83,9 +84,16 @@ export default function SignInPage() {
 
   return (
     <div className="w-full max-w-[420px]">
-      <div className="rounded-[24px] bg-white p-10 shadow-lg shadow-black/5 ring-1 ring-black/[0.04] sm:rounded-[28px] sm:p-12">
-        <div className="mb-10 flex flex-col items-center gap-4">
-          <div className="relative size-[75px] shrink-0">
+      <Link
+        href="/"
+        className="mb-4 flex items-center gap-1.5 text-[13px] font-medium text-[#3D4035]/60 transition-colors hover:text-[#3D4035]"
+      >
+        <ArrowLeft className="size-4" />
+        Back to home
+      </Link>
+      <div className="rounded-[24px] bg-white p-6 shadow-lg shadow-black/5 ring-1 ring-black/[0.04] sm:rounded-[28px] sm:p-10">
+        <div className="mb-6 flex flex-col items-center gap-3 sm:mb-8 sm:gap-4">
+          <div className="relative size-12 shrink-0 sm:size-[60px]">
             <Image
               src="/logo.png"
               alt="Logo"
@@ -95,10 +103,10 @@ export default function SignInPage() {
             />
           </div>
           <div className="text-center">
-            <h1 className="text-[24px] font-semibold text-[#3D4035]">
+            <h1 className="text-[20px] font-semibold text-[#3D4035] sm:text-[24px]">
               Welcome back
             </h1>
-            <p className="mt-2 text-[15px] text-[#3D4035]/60">
+            <p className="mt-1 text-[14px] text-[#3D4035]/60 sm:mt-2 sm:text-[15px]">
               Sign in to continue to your dashboard
             </p>
           </div>
@@ -110,7 +118,7 @@ export default function SignInPage() {
           variant="outline"
           disabled={googleLoading || loading}
           onClick={handleGoogleSignIn}
-          className="h-12 w-full gap-3 rounded-xl border-[#E0E0E0] bg-white py-6 text-[15px] font-medium text-[#3D4035] hover:bg-[#FAFAFA] disabled:opacity-50"
+          className="h-10 w-full gap-2 rounded-xl border-[#E0E0E0] bg-white py-5 text-[14px] font-medium text-[#3D4035] hover:bg-[#FAFAFA] disabled:opacity-50 sm:h-11"
         >
           {googleLoading ? (
             <Loader2 className="size-5 animate-spin" />
@@ -120,7 +128,7 @@ export default function SignInPage() {
           Google
         </Button>
 
-        <div className="relative my-8">
+        <div className="relative my-5 sm:my-6">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-[#E5E5E5]" />
           </div>
@@ -131,7 +139,7 @@ export default function SignInPage() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:gap-4">
           <div className="flex flex-col gap-2">
             <label
               htmlFor="email"
@@ -147,7 +155,7 @@ export default function SignInPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
-              className="h-11 rounded-xl border-[#E0E0E0] text-[14px]"
+              className="h-10 rounded-xl border-[#E0E0E0] text-[14px] sm:h-11"
             />
           </div>
 
@@ -166,16 +174,15 @@ export default function SignInPage() {
                 Forgot password?
               </Link>
             </div>
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               autoComplete="current-password"
               minLength={8}
-              className="h-11 rounded-xl border-[#E0E0E0] text-[14px]"
+              className="h-10 rounded-xl border-[#E0E0E0] text-[14px] sm:h-11"
             />
           </div>
 
@@ -202,13 +209,13 @@ export default function SignInPage() {
           <Button
             type="submit"
             disabled={loading || googleLoading}
-            className="mt-2 h-12 w-full rounded-xl bg-[#6C5DD3] py-6 text-[15px] font-semibold text-white hover:bg-[#5a4dbf] disabled:opacity-50"
+            className="mt-1 h-10 w-full rounded-xl bg-[#6C5DD3] py-5 text-[14px] font-semibold text-white hover:bg-[#5a4dbf] disabled:opacity-50 sm:h-11"
           >
             {loading ? <Loader2 className="size-5 animate-spin" /> : "Sign in"}
           </Button>
         </form>
 
-        <p className="mt-8 text-center text-[14px] text-[#3D4035]/60">
+        <p className="mt-5 text-center text-[13px] text-[#3D4035]/60 sm:mt-6 sm:text-[14px]">
           Don&apos;t have an account?{" "}
           <Link
             href="/sign-up"

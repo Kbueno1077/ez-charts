@@ -19,9 +19,11 @@ const tabs: { id: EditorTab; label: string; icon: React.ElementType }[] = [
 const ROSENCHARTS_TABULAR_SHAPES: EditorShape[] = [
   "keyValue",
   "bar-multi",
+  "bar-line",
   "pie",
   "bar-image",
   "scatter",
+  "bubble",
 ];
 
 interface EditorPanelProps {
@@ -31,10 +33,8 @@ interface EditorPanelProps {
   editorShape: EditorShape | null;
   data: unknown;
   onDataChange: (data: unknown) => void;
-  withTooltip: boolean;
-  withAnimation: boolean;
-  onTooltipChange: (v: boolean) => void;
-  onAnimationChange: (v: boolean) => void;
+  chartSettings?: Record<string, unknown>;
+  onChartSettingsChange?: (v: Record<string, unknown>) => void;
   chartDataEditorMode: "table" | "items";
 }
 
@@ -47,10 +47,8 @@ export function EditorPanel({
   editorShape,
   data,
   onDataChange,
-  withTooltip,
-  withAnimation,
-  onTooltipChange,
-  onAnimationChange,
+  chartSettings,
+  onChartSettingsChange,
   chartDataEditorMode,
 }: EditorPanelProps) {
   const useShadcnEditors = isShadcnChart(chartType);
@@ -112,6 +110,7 @@ export function EditorPanel({
             editorShape && (
               <DataEditor
                 shape={editorShape}
+                chartType={chartType}
                 data={data}
                 onChange={onDataChange}
               />
@@ -131,15 +130,16 @@ export function EditorPanel({
                 chartType={chartType}
                 data={data}
                 onChange={onDataChange}
+                chartSettings={chartSettings}
+                onChartSettingsChange={onChartSettingsChange}
               />
             )
           ))}
         {activeTab === "settings" && (
           <SettingsEditor
-            withTooltip={withTooltip}
-            withAnimation={withAnimation}
-            onTooltipChange={onTooltipChange}
-            onAnimationChange={onAnimationChange}
+            chartType={chartType}
+            chartSettings={chartSettings ?? {}}
+            onChartSettingsChange={onChartSettingsChange ?? (() => {})}
           />
         )}
       </div>

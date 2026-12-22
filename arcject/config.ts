@@ -1,4 +1,4 @@
-import arcjet, { detectBot, shield, tokenBucket } from "@arcjet/next";
+import arcjet, { detectBot, fixedWindow, shield } from "@arcjet/next";
 
 // Check if we're in development mode
 const isDevMode = !!process.env.NEXT_PUBLIC_IS_DEV_MODE;
@@ -23,16 +23,18 @@ export const aj = arcjet({
         //"CATEGORY:PREVIEW", // Link previews e.g. Slack, Discord
       ],
     }),
-    // Create a token bucket rate limit. Other algorithms are supported.
-    tokenBucket({
+  ],
+});
+
+/** Arcjet instance for opinions: 3 feedback submissions per user per 24h */
+export const ajOpinions = arcjet({
+  key: process.env.ARCJET_KEY!,
+  rules: [
+    fixedWindow({
       mode: protectionMode,
-      characteristics: ["ip.src"],
-      // Tracked by IP address by default, but this can be customized
-      // See https://docs.arcjet.com/fingerprints
-      //characteristics: ["ip.src"],
-      refillRate: 15, // Refill 10 tokens per interval
-      interval: "1d", // Refill every day
-      capacity: 40, // Bucket capacity of 10 tokens
+      characteristics: ["userId"],
+      window: "24h",
+      max: 3,
     }),
   ],
 });

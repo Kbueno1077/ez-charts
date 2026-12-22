@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { renderChart } from "@/lib/chart-render";
+import { renderChart } from "@/lib/chart/chart-render";
 import { data } from "@/components/charts/rosencharts/fixture/exampleChartsData";
 import { shadcnExampleData } from "@/components/charts/shadcn-charts/fixture/exampleChartsData";
-import { LIBRARY_DISPLAY } from "@/lib/chart-keys";
+import { LIBRARY_DISPLAY } from "@/lib/chart/chart-keys";
 
 const TABS = [
   { id: "rosencharts", label: LIBRARY_DISPLAY.rosencharts },
@@ -26,7 +26,8 @@ export default function ExamplesPage() {
               Chart Examples
             </h1>
             <p className="text-sm text-muted-foreground sm:text-base">
-              All available chart types — {LIBRARY_DISPLAY.rosencharts} and {LIBRARY_DISPLAY.shadcn}
+              All available chart types — {LIBRARY_DISPLAY.rosencharts} and{" "}
+              {LIBRARY_DISPLAY.shadcn}
             </p>
 
             <div className="flex gap-1 rounded-xl bg-muted/50 p-1">
@@ -49,11 +50,30 @@ export default function ExamplesPage() {
 
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => {
+              const {
+                id: _id,
+                name: _name,
+                chartType: _ct,
+                data: _data,
+                ...rest
+              } = item as Record<string, unknown>;
+              const chartType = item.chartType as string;
+              const isPieOrDonut =
+                chartType === "shadcn:donut" ||
+                chartType === "shadcn:pie" ||
+                chartType === "shadcn:pie-stacked" ||
+                chartType === "shadcn:radial" ||
+                ["donut", "pie", "pie-image", "fillable-donut", "half-donut"].includes(chartType);
+              const chartClassName = isPieOrDonut
+                ? "aspect-square min-h-[280px] w-full"
+                : "min-h-[200px] w-full";
               const chart = renderChart(item.data, item.chartType, {
-                withTooltip: "withTooltip" in item ? item.withTooltip : true,
-                withAnimation:
-                  "withAnimation" in item ? item.withAnimation : true,
-                className: "min-h-[200px] w-full",
+                chartSettings: {
+                  withTooltip: true,
+                  withAnimation: true,
+                  ...rest,
+                },
+                className: chartClassName,
               });
 
               if (!chart) return null;
@@ -66,7 +86,13 @@ export default function ExamplesPage() {
                   <h2 className="text-base font-semibold text-foreground sm:text-lg">
                     {item.name}
                   </h2>
-                  <div className="min-h-[220px] w-full">{chart}</div>
+                  <div
+                    className={
+                      isPieOrDonut ? "min-h-[320px] w-full" : "min-h-[220px] w-full"
+                    }
+                  >
+                    {chart}
+                  </div>
                 </section>
               );
             })}

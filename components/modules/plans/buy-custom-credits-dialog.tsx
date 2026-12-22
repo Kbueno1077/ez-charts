@@ -11,10 +11,12 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery } from "convex/react";
+import { authClient } from "@/lib/(auth)/auth-client";
 import { ArrowRight, Coins, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-const CREDITS_PER_DOLLAR = 40;
+const MIN_CREDITS = 1;
+const MAX_CREDITS = 1000;
 
 interface BuyCustomCreditsDialogProps {
   open: boolean;
@@ -25,40 +27,29 @@ export function BuyCustomCreditsDialog({
   open,
   onOpenChange,
 }: BuyCustomCreditsDialogProps) {
+  const { data: session } = authClient.useSession();
+  const settings = useQuery(api.userSettings.get, session?.user ? {} : "skip");
+  const recordCredits = useMutation(api.credits.creditPurchases.record);
   const [creditsInput, setCreditsInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const credits = Math.max(0, parseInt(creditsInput, 10) || 0);
-  const priceDollars = credits / CREDITS_PER_DOLLAR;
-  const canContinue = credits >= 1;
-
-  const settings = useQuery(api.userSettings.get, open ? {} : "skip");
-  const planTier = (settings?.planTier ?? "free") as "free" | "pro" | "max";
-  const recordPurchase = useMutation(api.creditPurchases.record);
-
+  const canContinue = credits >= MIN_CREDITS && credits <= MAX_CREDITS;
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      setCreditsInput("");
-      setError(null);
-    }
-  }, [open]);
 
   async function handleContinue() {
     if (!canContinue) return;
     setError(null);
     setIsSubmitting(true);
     try {
-      await recordPurchase({
+      const planTier = (settings?.planTier ?? "free") as "free" | "pro" | "max";
+      await recordCredits({
         credits,
         planTier,
-        amountCents: Math.round(priceDollars * 100),
-        currency: "usd",
-        source: "one_time",
+        source: "promo",
       });
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to add credits");
+      setError(e instanceof Error ? e.message : "Failed to add demo credits");
     } finally {
       setIsSubmitting(false);
     }
@@ -69,13 +60,17 @@ export function BuyCustomCreditsDialog({
       <DialogContent
         className="max-w-md rounded-[28px] sm:rounded-[32px]"
         showCloseButton
+        onOpenAutoFocus={() => {
+          setCreditsInput("");
+          setError(null);
+        }}
       >
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-[22px] font-semibold tracking-tight text-[#3D4035]">
-            Buy custom credits
+            Add demo credits
           </DialogTitle>
           <p className="text-[13px] text-[#3D4035]/55">
-            Add credits on demand at {CREDITS_PER_DOLLAR} credits per dollar.
+            Add credits for this demo. No payment is required.
           </p>
         </DialogHeader>
 
@@ -90,7 +85,8 @@ export function BuyCustomCreditsDialog({
             <Input
               id="credits-input"
               type="number"
-              min={1}
+              min={MIN_CREDITS}
+              max={MAX_CREDITS}
               step={10}
               placeholder="e.g. 100"
               value={creditsInput}
@@ -129,7 +125,7 @@ export function BuyCustomCreditsDialog({
               </span>
             </div>
             <span className="text-[17px] font-bold tabular-nums text-[#3D4035]">
-              {credits > 0 ? `$${priceDollars.toFixed(2)}` : "—"}
+              $x.xx
             </span>
           </div>
 
@@ -142,7 +138,7 @@ export function BuyCustomCreditsDialog({
               <Loader2 className="size-5 animate-spin" />
             ) : (
               <>
-                Continue
+                Add credits
                 <ArrowRight className="size-4" />
               </>
             )}

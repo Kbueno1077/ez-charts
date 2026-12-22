@@ -2,9 +2,10 @@
 
 import { Navbar } from "@/components/layout/navbar";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { useChartByIdWithStatus, useChartsMutations } from "@/hooks/use-charts";
 import { useFeatureCheck } from "@/hooks/use-feature-check";
-import { renderChart } from "@/lib/chart-render";
+import { renderChart } from "@/lib/chart/chart-render";
 import { useChartsStore } from "@/stores/charts-store";
 import { useChatbotStore } from "@/stores/chatbot-store";
 import { useQuery } from "convex/react";
@@ -57,28 +58,19 @@ function EditChartContent() {
   const chartAllowed = canUse("createChart");
   const removeUnsavedChart = useChartsStore((s) => s.removeUnsavedChart);
   const userSettings = useQuery(api.userSettings.get);
-  const {
-    setAttachedChartContext,
-    setSelectedChartKey,
-    setInput,
-    setChatSidebarView,
-  } = useChatbotStore();
+  const { setAttachedChartContext, setSelectedChartKey, setChatSidebarView } =
+    useChatbotStore();
 
   const isCreateMode = !chartId;
 
-  /* ── Chart selection ─────────────────────────────────────────────── */
-  const [selectedId, setSelectedId] = useState<string | null>(chartId);
+  /* ── Chart selection: URL is source of truth; createdId for create→save flow */
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const selectedId = chartId ?? createdId;
   const {
     chart: sourceChart,
     isLoading: chartLoading,
     isNotFound: chartMissing,
   } = useChartByIdWithStatus(selectedId ?? undefined);
-
-  useEffect(() => {
-    if (chartId && chartId !== selectedId) {
-      setSelectedId(chartId);
-    }
-  }, [chartId, selectedId]);
 
   /* ── Working copy (editable state) ───────────────────────────────── */
   const [title, setTitle] = useState(isCreateMode ? "Untitled Chart" : "");
@@ -88,8 +80,9 @@ function EditChartContent() {
   const [data, setData] = useState<unknown>(
     isCreateMode ? cloneData(DEFAULT_CREATE_DATA) : null,
   );
-  const [withTooltip, setWithTooltip] = useState(true);
-  const [withAnimation, setWithAnimation] = useState(true);
+  const [chartSettings, setChartSettings] = useState<Record<string, unknown>>(
+    {},
+  );
   const [activeTab, setActiveTab] = useState<EditorTab>("data");
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -109,8 +102,13 @@ function EditChartContent() {
     setTitle(sourceChart.title);
     setChartType(sourceChart.chartType);
     setData(cloneData(sourceChart.data));
-    setWithTooltip(sourceChart.withTooltip ?? true);
-    setWithAnimation(sourceChart.withAnimation ?? true);
+    const existing = (sourceChart as { chartSettings?: Record<string, unknown> })
+      .chartSettings ?? {};
+    setChartSettings({
+      ...existing,
+      withTooltip: (existing.withTooltip as boolean | undefined) ?? sourceChart.withTooltip ?? true,
+      withAnimation: (existing.withAnimation as boolean | undefined) ?? sourceChart.withAnimation ?? true,
+    });
     setDirty(false);
     setSaved(false);
   }, [sourceChart?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -127,14 +125,32 @@ function EditChartContent() {
   );
 
   /* ── Live preview ────────────────────────────────────────────────── */
+  const mergedChartSettings = useMemo(
+    () => ({
+      withTooltip: (chartSettings.withTooltip as boolean | undefined) ?? true,
+      withAnimation: (chartSettings.withAnimation as boolean | undefined) ?? true,
+      ...chartSettings,
+    }),
+    [chartSettings],
+  );
+  const handleActiveIndexChange = useCallback(
+    (index: number) => {
+      edit(setChartSettings)((prev: Record<string, unknown>) => ({
+        ...prev,
+        activeIndex: index,
+      }));
+    },
+    [edit],
+  );
   const previewEl = useMemo(() => {
     if (!data || !chartType) return null;
     return renderChart(data, chartType, {
-      withTooltip,
-      withAnimation,
+      chartSettings: mergedChartSettings,
       className: "min-h-[320px] w-full",
+      onActiveIndexChange:
+        chartType === "shadcn:donut" ? handleActiveIndexChange : undefined,
     });
-  }, [data, chartType, withTooltip, withAnimation]);
+  }, [data, chartType, mergedChartSettings, handleActiveIndexChange]);
 
   /* ── Save handler ────────────────────────────────────────────────── */
   const [saving, setSaving] = useState(false);
@@ -153,12 +169,15 @@ function EditChartContent() {
           chartType,
           data,
           source: "Manual",
-          withTooltip,
-          withAnimation,
+          withTooltip: (chartSettings.withTooltip as boolean | undefined) ?? true,
+          withAnimation: (chartSettings.withAnimation as boolean | undefined) ?? true,
+          chartSettings: Object.keys(chartSettings).length
+            ? chartSettings
+            : undefined,
         });
         setDirty(false);
         setSaved(true);
-        setSelectedId(newId);
+        setCreatedId(newId);
         prevChartIdRef.current = newId;
         router.replace(`/ezcharts/edit?chart=${newId}`);
         return;
@@ -171,22 +190,28 @@ function EditChartContent() {
           chartType,
           data,
           source: "From chat",
-          withTooltip,
-          withAnimation,
+          withTooltip: (chartSettings.withTooltip as boolean | undefined) ?? true,
+          withAnimation: (chartSettings.withAnimation as boolean | undefined) ?? true,
+          chartSettings: Object.keys(chartSettings).length
+            ? chartSettings
+            : undefined,
         });
         removeUnsavedChart(selectedId);
         setDirty(false);
         setSaved(true);
-        setSelectedId(newId);
+        setCreatedId(newId);
         prevChartIdRef.current = newId;
         router.replace(`/ezcharts/edit?chart=${newId}`);
       } else {
-        await mutations.update(selectedId as any, {
+        await mutations.update(selectedId as Id<"charts">, {
           title,
           chartType,
           data,
-          withTooltip,
-          withAnimation,
+          withTooltip: (chartSettings.withTooltip as boolean | undefined) ?? true,
+          withAnimation: (chartSettings.withAnimation as boolean | undefined) ?? true,
+          chartSettings: Object.keys(chartSettings).length
+            ? chartSettings
+            : undefined,
         });
         setDirty(false);
         setSaved(true);
@@ -201,8 +226,7 @@ function EditChartContent() {
     title,
     chartType,
     data,
-    withTooltip,
-    withAnimation,
+    chartSettings,
     mutations,
     removeUnsavedChart,
     router,
@@ -214,17 +238,17 @@ function EditChartContent() {
       title: title || "Untitled Chart",
       chartType,
       data: data ?? [],
+      chartSettings,
     });
     setSelectedChartKey(chartType);
-    setInput("Help me improve this chart");
     setChatSidebarView("chat");
   }, [
     title,
     chartType,
     data,
+    chartSettings,
     setAttachedChartContext,
     setSelectedChartKey,
-    setInput,
     setChatSidebarView,
   ]);
 
@@ -234,8 +258,7 @@ function EditChartContent() {
       setTitle("Untitled Chart");
       setChartType(DEFAULT_CHART_TYPE);
       setData(cloneData(DEFAULT_CREATE_DATA));
-      setWithTooltip(true);
-      setWithAnimation(true);
+      setChartSettings({});
       setDirty(false);
       setSaved(false);
       return;
@@ -244,8 +267,13 @@ function EditChartContent() {
     setTitle(sourceChart.title);
     setChartType(sourceChart.chartType);
     setData(cloneData(sourceChart.data));
-    setWithTooltip(sourceChart.withTooltip ?? true);
-    setWithAnimation(sourceChart.withAnimation ?? true);
+    const existing = (sourceChart as { chartSettings?: Record<string, unknown> })
+      .chartSettings ?? {};
+    setChartSettings({
+      ...existing,
+      withTooltip: (existing.withTooltip as boolean | undefined) ?? sourceChart.withTooltip ?? true,
+      withAnimation: (existing.withAnimation as boolean | undefined) ?? sourceChart.withAnimation ?? true,
+    });
     setDirty(false);
     setSaved(false);
   }, [isCreateMode, sourceChart]);
@@ -323,10 +351,8 @@ function EditChartContent() {
               editorShape={editorShape}
               data={data}
               onDataChange={(d) => edit(setData)(d)}
-              withTooltip={withTooltip}
-              withAnimation={withAnimation}
-              onTooltipChange={(v) => edit(setWithTooltip)(v)}
-              onAnimationChange={(v) => edit(setWithAnimation)(v)}
+              chartSettings={chartSettings}
+              onChartSettingsChange={(v) => edit(setChartSettings)(v)}
               chartDataEditorMode={chartDataEditorMode}
             />
           </div>

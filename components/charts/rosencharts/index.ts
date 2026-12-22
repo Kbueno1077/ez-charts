@@ -7,6 +7,7 @@ export type {
   ImageBarData,
   VerticalBarData,
   VerticalMultiBarData,
+  BarLineChartData,
   LineDataSeries,
   LineChartData,
   LineChartCurvedData,
@@ -17,6 +18,7 @@ export type {
   BenchmarkChartItem,
   TreeMapChartItem,
   ScatterChartItem,
+  BubbleChartItem,
 } from "./types";
 
 // Animated
@@ -34,6 +36,7 @@ export { BarChartHorizontalThin } from "./BarChartHorizontal/BarChartHorizontalT
 // Bar Charts — Vertical
 export { BarChartVertical } from "./BarChartVertical/BarChartVertical";
 export { BarChartVerticalMulti } from "./BarChartVertical/BarChartVerticalMulti";
+export { BarLineChart } from "./BarLineChart/BarLineChart";
 
 // Benchmark
 export { BenchmarkChart } from "./BenchmarkChart/BenchmarkChart";
@@ -41,6 +44,9 @@ export { BenchmarkChart } from "./BenchmarkChart/BenchmarkChart";
 // Breakdown
 export { BreakdownChart } from "./BreakdownChart/BreakdownChart";
 export { BreakdownChartThin } from "./BreakdownChart/BreakdownChartThin";
+
+// Area
+export { AreaChart } from "./AreaChart/AreaChart";
 
 // Line Charts
 export { LineChart } from "./LineCharts/LineChart";
@@ -57,6 +63,12 @@ export { PieChartImage } from "./PieCharts/PieChartImage";
 
 // Scatter
 export { ScatterChart } from "./ScatterChart/ScatterChart";
+
+// Bubble
+export { BubbleChart } from "./BubbleChart/BubbleChart";
+
+// Funnel
+export { FunnelChart } from "./FunnelChart/FunnelChart";
 
 // TreeMap
 export { TreeMapChart } from "./TreeMapChart/TreeMapChart";

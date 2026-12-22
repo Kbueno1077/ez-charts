@@ -25,6 +25,7 @@ import { useChartById } from "@/hooks/use-charts";
 import { useFeatureCheck } from "@/hooks/use-feature-check";
 import { authClient } from "@/lib/(auth)/auth-client";
 import { TIER_LIMITS } from "@/lib/tiers/tier-limits";
+import { useChatbotStore } from "@/stores/chatbot-store";
 import { useChartsStore } from "@/stores/charts-store";
 import { useQuery } from "convex/react";
 import {
@@ -35,6 +36,8 @@ import {
   Home,
   LayoutGrid,
   LogOut,
+  Mail,
+  MessageSquare,
   Pencil,
   Plus,
   User,
@@ -49,6 +52,8 @@ const PLAN_ICONS = { free: Coffee, pro: Zap, max: Crown } as const;
 const navItems = [
   { label: "Home", href: "/ezcharts", icon: Home },
   { label: "Examples", href: "/ezcharts/examples", icon: LayoutGrid },
+  { label: "Contact us", href: "/contact", icon: Mail },
+  { label: "Opinions", href: "/opinions", icon: MessageSquare },
 ] as const;
 
 function AppNavbarInner() {
@@ -72,17 +77,10 @@ function AppNavbarInner() {
 
   // Read last-edited chart ID from the Zustand store
   const lastEditedChartId = useChartsStore((s) => s.lastEditedChartId);
-  const setLastEditedChartId = useChartsStore((s) => s.setLastEditedChartId);
+  // const setLastEditedChartId = useChartsStore((s) => s.setLastEditedChartId);
 
   const chartFromUrl =
     pathname === "/ezcharts/edit" ? searchParams.get("chart") : null;
-
-  // Sync URL → store when the URL has a chart param
-  useEffect(() => {
-    if (chartFromUrl) {
-      setLastEditedChartId(chartFromUrl);
-    }
-  }, [chartFromUrl, setLastEditedChartId]);
 
   const editingChartId = chartFromUrl ?? lastEditedChartId;
   const isEditingChart = pathname === "/ezcharts/edit" && !!chartFromUrl;
@@ -147,8 +145,12 @@ function AppNavbarInner() {
             <DropdownMenuSeparator className="my-1" />
             <DropdownMenuItem
               onSelect={async () => {
-                await authClient.signOut();
-                router.push("/");
+                try {
+                  useChatbotStore.getState().clearFiles();
+                  await authClient.signOut();
+                } finally {
+                  router.replace("/");
+                }
               }}
               className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[12px] font-medium text-red-600 hover:bg-red-50 hover:text-red-700 focus:bg-red-50"
             >
@@ -256,7 +258,7 @@ function AppNavbarInner() {
             onClick={() => setPlansDialogOpen(true)}
             className="rounded-lg bg-[#7c6ee8] px-3 text-[11px] font-semibold text-white hover:bg-[#6b5dd4]"
           >
-            Upgrade
+            Plans
           </Button>
         )}
       </div>

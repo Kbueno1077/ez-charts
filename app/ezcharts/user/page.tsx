@@ -41,8 +41,10 @@ import { useMutation, useQuery } from "convex/react";
 import {
   BarChart3,
   Check,
+  CheckCircle2,
   Coins,
   CreditCard,
+  Crown,
   FileText,
   GripVertical,
   Loader2,
@@ -52,34 +54,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
-function ResendVerificationButton({ email }: { email: string }) {
-  const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={async () => {
-        setLoading(true);
-        setSent(false);
-        await authClient.sendVerificationEmail({
-          email,
-          callbackURL: "/ezcharts/user",
-        });
-        setSent(true);
-        setLoading(false);
-      }}
-      disabled={loading}
-      className="mt-2 text-[12px] font-medium text-[#6C5DD3] hover:underline disabled:opacity-50"
-    >
-      {loading
-        ? "Sending…"
-        : sent
-          ? "Verification email sent"
-          : "Resend verification email"}
-    </button>
-  );
-}
+import { SecuritySection } from "@/components/modules/user/security-section";
 
 function SortableCardRow({ id }: { id: DashboardCardId }) {
   const {
@@ -169,7 +144,7 @@ export default function UserPage() {
   const setSaveDocumentsOnDb = useChatbotStore((s) => s.setSaveDocumentsOnDb);
 
   const savedSettings = useQuery(api.userSettings.get);
-  const tierUsage = useQuery(api.planLimits.tierUsage);
+  const tierUsage = useQuery(api.tiers.planLimits.tierUsage);
   const upsertSettings = useMutation(api.userSettings.upsert);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -244,11 +219,24 @@ export default function UserPage() {
                 <p className="text-[14px] text-[#3D4035]/60">
                   {session?.user?.email ?? "—"}
                 </p>
-                {session?.user?.email &&
-                  !(session?.user as { emailVerified?: boolean })
-                    ?.emailVerified && (
-                    <ResendVerificationButton email={session.user.email} />
-                  )}
+                {session?.user?.email && (
+                  <p className="mt-1.5 flex items-center gap-2 text-[13px]">
+                    {(session.user as { emailVerified?: boolean })
+                      ?.emailVerified ? (
+                      <span className="flex items-center gap-1.5 text-emerald-600">
+                        <CheckCircle2 className="size-4" />
+                        Email verified
+                      </span>
+                    ) : (
+                      <Link
+                        href="/ezcharts/verification"
+                        className="inline-flex items-center gap-1.5 font-medium text-[#6C5DD3] hover:underline"
+                      >
+                        Email not verified — Verify
+                      </Link>
+                    )}
+                  </p>
+                )}
               </div>
               <User className="size-5 text-[#3D4035]/30" />
             </div>
@@ -308,6 +296,16 @@ export default function UserPage() {
             )}
           </section>
 
+          {/* Security & password */}
+          {session?.user?.email && (
+            <SecuritySection
+              email={session.user.email}
+              emailVerified={
+                !!(session.user as { emailVerified?: boolean })?.emailVerified
+              }
+            />
+          )}
+
           {/* Plan & credits */}
           <section className="rounded-[28px] bg-white/80 p-6 shadow-sm ring-1 ring-black/[0.02] sm:rounded-[40px] sm:p-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -347,7 +345,7 @@ export default function UserPage() {
                   onClick={() => setBuyCreditsDialogOpen(true)}
                   className="rounded-xl border-[#3D4035]/25 px-4 py-2 text-[14px] font-semibold text-[#3D4035] hover:bg-[#3D4035]/5"
                 >
-                  Buy credits
+                  Add demo credits
                 </Button>
               </div>
             </div>
@@ -422,12 +420,18 @@ export default function UserPage() {
                 <label
                   htmlFor="save-docs"
                   className={cn(
-                    "flex cursor-pointer items-center gap-4 rounded-2xl border border-border/40 bg-white/80 px-4 py-3.5 transition-colors",
+                    "relative flex cursor-pointer items-center gap-4 rounded-2xl border border-border/40 bg-white/80 px-4 py-3.5 transition-colors",
                     canSaveDocuments && "hover:border-border/60",
                     !canSaveDocuments &&
                       "cursor-not-allowed opacity-70 hover:border-border/40",
                   )}
                 >
+                  {!canSaveDocuments && (
+                    <Crown
+                      className="absolute right-4 top-1/2 size-4 -translate-y-1/2 text-[#6C5DD3]"
+                      aria-hidden
+                    />
+                  )}
                   <Checkbox
                     id="save-docs"
                     checked={canSaveDocuments ? saveDocumentsOnDb : false}

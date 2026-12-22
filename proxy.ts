@@ -1,3 +1,4 @@
+import { getSessionCookie } from "better-auth/cookies";
 import { NextRequest, NextResponse } from "next/server";
 
 // ─── Auth Guard ────────────────────────────────────────────────────────────
@@ -10,30 +11,32 @@ import { NextRequest, NextResponse } from "next/server";
 function isPublicPath(pathname: string): boolean {
   if (pathname === "/") return true;
   if (pathname === "/sign-in" || pathname === "/sign-up") return true;
-  if (pathname === "/forgot-password" || pathname === "/reset-password") return true;
-  if (pathname === "/contact") return true;
+  if (pathname === "/forgot-password" || pathname === "/reset-password")
+    return true;
+  if (pathname === "/about" || pathname === "/contact") return true;
   if (pathname === "/privacy" || pathname === "/terms") return true;
-  if (pathname === "/examples") return true;
+  if (pathname === "/examples" || pathname === "/opinions") return true;
+  if (pathname === "/sitemap.xml" || pathname === "/robots.txt") return true;
   if (pathname.startsWith("/present/")) return true;
   return false;
 }
 
-const AUTH_COOKIE_NAME = "better-auth.session_token";
+// const AUTH_COOKIE_NAME = "better-auth.session_token";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const hasSession = request.cookies.has(AUTH_COOKIE_NAME);
+  const sessionCookie = getSessionCookie(request);
 
   // Authenticated user on landing or sign-in/sign-up → redirect to app
   if (
-    hasSession &&
+    sessionCookie &&
     (pathname === "/" || pathname === "/sign-in" || pathname === "/sign-up")
   ) {
     return NextResponse.redirect(new URL("/ezcharts", request.url));
   }
 
   // Unauthenticated on protected route → sign-in with redirect param
-  if (!isPublicPath(pathname) && !hasSession) {
+  if (!isPublicPath(pathname) && !sessionCookie) {
     const signInUrl = new URL("/sign-in", request.url);
     signInUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(signInUrl);

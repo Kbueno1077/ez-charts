@@ -2,7 +2,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 // ─── App Data Schema ────────────────────────────────────────────────────────
-// All user-owned data tables for Charts AI.
+// All user-owned data tables for Ez2Chart.
 // Every table includes `userId` for ownership + RLS, indexed for fast queries.
 //
 // Auth tables (user, session, account, verification) are handled by the
@@ -15,7 +15,9 @@ export default defineSchema({
     userId: v.string(),
     title: v.string(),
     /** shadcn | rosencharts — inferred from chartType when missing (legacy) */
-    chartLibrary: v.optional(v.union(v.literal("shadcn"), v.literal("rosencharts"))),
+    chartLibrary: v.optional(
+      v.union(v.literal("shadcn"), v.literal("rosencharts")),
+    ),
     chartType: v.string(),
     /** Serialized chart data (flexible shape per chart type) */
     data: v.any(),
@@ -25,6 +27,8 @@ export default defineSchema({
     favorited: v.boolean(),
     withTooltip: v.boolean(),
     withAnimation: v.boolean(),
+    /** Chart-type-specific options (e.g. area fill style) */
+    chartSettings: v.optional(v.any()),
     /** Soft delete: false when user removes; never returned to user */
     isVisible: v.optional(v.boolean()),
     /** Blocked by plan tier limit — not shown in lists; separate from isVisible (removal) */
@@ -42,6 +46,14 @@ export default defineSchema({
     name: v.string(),
     /** Ordered array of chart IDs in this deck */
     chartIds: v.array(v.string()),
+    /** Who can view: restricted (owner only), available (anyone with link), shared (future) */
+    shareSetting: v.optional(
+      v.union(
+        v.literal("restricted"),
+        v.literal("available"),
+        v.literal("shared"),
+      ),
+    ),
     /** Soft delete: false when user removes; never returned to user */
     isVisible: v.optional(v.boolean()),
     /** Blocked by plan tier limit — not shown in lists; separate from isVisible (removal) */
@@ -85,13 +97,27 @@ export default defineSchema({
     /** Whether to auto-save documents from chat */
     saveDocumentsOnDb: v.optional(v.boolean()),
     /** Chart data editor style: table (shadcn-like) or items (expandable cards) */
-    chartDataEditorMode: v.optional(v.union(v.literal("table"), v.literal("items"))),
-    /** Credits available for AI usage (Free: 100, Pro: 500, Max: 1000) */
+    chartDataEditorMode: v.optional(
+      v.union(v.literal("table"), v.literal("items")),
+    ),
+    /** Credits available for AI usage (Free: 50, Pro: 300, Max: 650) */
     credits: v.optional(v.number()),
     /** Plan tier: free | pro | max */
-    planTier: v.optional(v.union(v.literal("free"), v.literal("pro"), v.literal("max"))),
+    planTier: v.optional(
+      v.union(v.literal("free"), v.literal("pro"), v.literal("max")),
+    ),
+    /** Legacy billing field retained so existing documents still validate */
+    stripeCustomerId: v.optional(v.string()),
+    /** Legacy billing field retained so existing documents still validate */
+    stripeSubscriptionId: v.optional(v.string()),
     /** Timestamp (ms) of next credit renewal. On renew, add 1 month to this. */
     renewDate: v.optional(v.number()),
+    /** When a paid user schedules downgrade (cancel_at_period_end), paid access continues until this date. */
+    tierAvailableUntil: v.optional(v.number()),
+    /** When tierAvailableUntil is set, the tier they are downgrading to (usually "free"). */
+    scheduledDowngradeTier: v.optional(
+      v.union(v.literal("free"), v.literal("pro"), v.literal("max")),
+    ),
     updatedAt: v.number(),
   }).index("by_user", ["userId"]),
 
@@ -133,7 +159,9 @@ export default defineSchema({
     userId: v.string(),
 
     /** shadcn | rosencharts — inferred from chartType when missing (legacy) */
-    chartLibrary: v.optional(v.union(v.literal("shadcn"), v.literal("rosencharts"))),
+    chartLibrary: v.optional(
+      v.union(v.literal("shadcn"), v.literal("rosencharts")),
+    ),
     chartType: v.string(),
     chartTitle: v.string(),
     chartData: v.any(),
@@ -157,16 +185,12 @@ export default defineSchema({
     /** Credits purchased/added */
     credits: v.number(),
     /** Plan tier at time of purchase (free | pro | max) */
-    planTier: v.union(
-      v.literal("free"),
-      v.literal("pro"),
-      v.literal("max"),
-    ),
+    planTier: v.union(v.literal("free"), v.literal("pro"), v.literal("max")),
     /** Price paid in smallest currency unit (cents for USD). Optional for promos. */
     amountCents: v.optional(v.number()),
     /** Currency code, e.g. "usd" */
     currency: v.optional(v.string()),
-    /** Payment provider reference (Stripe payment intent ID, etc.) for idempotency */
+    /** Optional payment reference for idempotency */
     paymentId: v.optional(v.string()),
     /** How the purchase was made */
     source: v.optional(
@@ -183,30 +207,55 @@ export default defineSchema({
     .index("by_user_created", ["userId", "createdAt"])
     .index("by_payment_id", ["paymentId"]),
 
-  // ── Stripe (prepared for future) ────────────────────────────────────────
-  // Subscription and payment records. Uncomment when integrating Stripe.
-  // subscriptions: defineTable({
-  //   userId: v.string(),
-  //   stripeSubscriptionId: v.string(),
-  //   stripePriceId: v.string(),
-  //   status: v.string(), // "active" | "canceled" | "past_due" | "trialing"
-  //   currentPeriodStart: v.number(),
-  //   currentPeriodEnd: v.number(),
-  //   cancelAtPeriodEnd: v.boolean(),
-  //   createdAt: v.number(),
-  //   updatedAt: v.number(),
-  // })
-  //   .index("by_user", ["userId"])
-  //   .index("by_stripe_id", ["stripeSubscriptionId"]),
-  //
-  // payments: defineTable({
-  //   userId: v.string(),
-  //   stripePaymentIntentId: v.string(),
-  //   amount: v.number(),
-  //   currency: v.string(),
-  //   status: v.string(),
-  //   createdAt: v.number(),
-  // })
-  //   .index("by_user", ["userId"])
-  //   .index("by_stripe_id", ["stripePaymentIntentId"]),
+  // ── Opinions / Feedback ──────────────────────────────────────────────────
+  // User feedback. Public list; create/upvote require auth.
+  opinions: defineTable({
+    userId: v.string(),
+    userName: v.string(),
+    userImage: v.optional(v.string()),
+    content: v.string(),
+    category: v.string(),
+    /** Custom label when category is "other" */
+    categoryCustom: v.optional(v.string()),
+    upvoteCount: v.number(),
+    /** When true, hidden from the public list (e.g. addressed by team) */
+    resolved: v.optional(v.boolean()),
+    createdAt: v.number(),
+  })
+    .index("by_created", ["createdAt"])
+    .index("by_category_created", ["category", "createdAt"])
+    .index("by_upvoteCount", ["upvoteCount"])
+    .index("by_category_upvoteCount", ["category", "upvoteCount"])
+    .index("by_user", ["userId"]),
+
+  opinionUpvotes: defineTable({
+    opinionId: v.id("opinions"),
+    userId: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_opinion", ["opinionId"])
+    .index("by_user", ["userId"])
+    .index("by_opinion_user", ["opinionId", "userId"]),
+
+  // ── Legacy subscriptions (kept so existing documents still validate) ──
+  subscriptions: defineTable({
+    userId: v.string(),
+    stripeCustomerId: v.optional(v.string()),
+    stripeSubscriptionId: v.string(),
+    stripePriceId: v.string(),
+    /** Plan name matching our tiers: pro | max */
+    plan: v.string(),
+    status: v.string(), // "active" | "canceled" | "past_due" | "trialing" | "incomplete" | "incomplete_expired"
+    currentPeriodStart: v.number(),
+    currentPeriodEnd: v.number(),
+    cancelAtPeriodEnd: v.boolean(),
+    /** Trial start if applicable */
+    trialStart: v.optional(v.number()),
+    trialEnd: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_stripe_subscription", ["stripeSubscriptionId"])
+    .index("by_user_status", ["userId", "status"]),
 });

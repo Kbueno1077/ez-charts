@@ -53,7 +53,7 @@ const ITEMS = [
 ] as const;
 
 export function TierLimitsCard() {
-  const usage = useQuery(api.planLimits.tierUsage);
+  const usage = useQuery(api.tiers.planLimits.tierUsage);
   const isLoading = usage === undefined;
 
   const planTier = usage?.planTier ?? "free";
@@ -159,7 +159,7 @@ export function TierLimitsCard() {
           asChild
           className="h-auto px-4 text-[13px] py-2 font-medium text-[#6C5DD3] hover:bg-transparent hover:text-[#5a4dbf]"
         >
-          <Link href="/ezcharts/user">Upgrade plan →</Link>
+          <Link href="/ezcharts/user">Change plan →</Link>
         </Button>
       </div>
     </Card>

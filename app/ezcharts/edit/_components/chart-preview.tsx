@@ -19,7 +19,8 @@ import { ChartLibrarySelector } from "@/components/chart-library-selector";
 import {
   getChartTypesByLibrary,
   isShadcnChartType,
-} from "@/lib/chart-registry";
+} from "@/lib/chart/chart-registry";
+import { getDefaultDataForChartType } from "@/lib/chart/chart-defaults";
 import { cn } from "@/lib/utils";
 
 interface ChartPreviewProps {
@@ -43,28 +44,31 @@ export function ChartPreview({
 }: ChartPreviewProps) {
   const [chartPopoverOpen, setChartPopoverOpen] = useState(false);
 
-  const isDisabled = (key: string) => {
+  /** Incompatible types show Lock icon (data will be erased) but remain clickable → confirmation dialog */
+  const requiresConfirmation = (key: string) => {
     const fromRosencharts = !isShadcnChartType(chartType);
     const toRosencharts = !isShadcnChartType(key);
     const sameLibrary = fromRosencharts === toRosencharts;
     const compatible =
       sameLibrary &&
       fromRosencharts &&
-      isChartTypeCompatible(
-        chartType as ChartTypeKey,
-        key as ChartTypeKey,
-      );
+      isChartTypeCompatible(chartType as ChartTypeKey, key as ChartTypeKey);
     if (compatible) return false;
     if (sameLibrary && isShadcnChartType(key)) {
-      const shadcnCartesian = ["shadcn:bar", "shadcn:area", "shadcn:line"];
-      const shadcnPieLike = ["shadcn:pie", "shadcn:radial"];
+      const shadcnCartesian = [
+        "shadcn:bar",
+        "shadcn:bar-horizontal",
+        "shadcn:bar-stacked",
+        "shadcn:pie-stacked",
+        "shadcn:area",
+        "shadcn:line",
+      ];
+      const shadcnPieLike = ["shadcn:pie", "shadcn:donut", "shadcn:radial"];
       const fromCartesian = shadcnCartesian.includes(chartType);
       const toCartesian = shadcnCartesian.includes(key);
       const fromPieLike = shadcnPieLike.includes(chartType);
       const toPieLike = shadcnPieLike.includes(key);
-      return !(
-        (fromCartesian && toCartesian) || (fromPieLike && toPieLike)
-      );
+      return !((fromCartesian && toCartesian) || (fromPieLike && toPieLike));
     }
     return true;
   };
@@ -76,10 +80,7 @@ export function ChartPreview({
     const compatible =
       sameLibrary &&
       fromRosencharts &&
-      isChartTypeCompatible(
-        chartType as ChartTypeKey,
-        newType as ChartTypeKey,
-      );
+      isChartTypeCompatible(chartType as ChartTypeKey, newType as ChartTypeKey);
     if (compatible) {
       const transformed = transformChartData(
         data,
@@ -88,17 +89,25 @@ export function ChartPreview({
       );
       onChartTypeChange(newType, transformed);
     } else if (sameLibrary && isShadcnChartType(newType)) {
-      const shadcnCartesian = ["shadcn:bar", "shadcn:area", "shadcn:line"];
-      const shadcnPieLike = ["shadcn:pie", "shadcn:radial"];
+      const shadcnCartesian = [
+        "shadcn:bar",
+        "shadcn:bar-horizontal",
+        "shadcn:bar-stacked",
+        "shadcn:pie-stacked",
+        "shadcn:area",
+        "shadcn:line",
+      ];
+      const shadcnPieLike = ["shadcn:pie", "shadcn:donut", "shadcn:radial"];
       const fromCartesian = shadcnCartesian.includes(chartType);
       const toCartesian = shadcnCartesian.includes(newType);
       const fromPieLike = shadcnPieLike.includes(chartType);
       const toPieLike = shadcnPieLike.includes(newType);
-      if (
-        (fromCartesian && toCartesian) ||
-        (fromPieLike && toPieLike)
-      ) {
-        onChartTypeChange(newType, data);
+      if ((fromCartesian && toCartesian) || (fromPieLike && toPieLike)) {
+        if (newType === "shadcn:bar-horizontal") {
+          onChartTypeChange(newType, getDefaultDataForChartType(newType));
+        } else {
+          onChartTypeChange(newType, data);
+        }
       } else {
         onIncompatibleType(newType);
       }
@@ -109,8 +118,8 @@ export function ChartPreview({
   };
 
   const currentLabel =
-    getChartTypesByLibrary().rosencharts
-      .concat(getChartTypesByLibrary().shadcn)
+    getChartTypesByLibrary()
+      .rosencharts.concat(getChartTypesByLibrary().shadcn)
       .find((c) => c.key === chartType)?.label ?? "Select chart type";
 
   return (
@@ -137,10 +146,7 @@ export function ChartPreview({
             <Label className="text-[12px] font-medium text-[#3D4035]/60">
               Chart type
             </Label>
-            <Popover
-              open={chartPopoverOpen}
-              onOpenChange={setChartPopoverOpen}
-            >
+            <Popover open={chartPopoverOpen} onOpenChange={setChartPopoverOpen}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
@@ -158,9 +164,10 @@ export function ChartPreview({
                 className="w-auto p-0 rounded-2xl border-black/[0.06] bg-white shadow-xl overflow-hidden"
               >
                 <ChartLibrarySelector
+                  key={chartType ?? "none"}
                   selectedChartKey={chartType}
                   onSelect={handleChartTypeSelect}
-                  isDisabled={isDisabled}
+                  requiresConfirmation={requiresConfirmation}
                   className="h-[380px] w-[300px]"
                 />
               </PopoverContent>

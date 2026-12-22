@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useMemo, useRef } from "react";
+import Link from "next/link";
 import {
+  Crown,
   FileText,
   FileSpreadsheet,
   FileJson,
@@ -40,11 +42,17 @@ import { useChatbotStore } from "@/stores/chatbot-store";
 const ACCEPTED_FILE_TYPES =
   ".csv,.xlsx,.xls,.pdf,.json,.txt,.tsv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,application/json,text/plain,text/tab-separated-values";
 
-function getFileIcon(name: string) {
-  const ext = name.split(".").pop()?.toLowerCase();
-  if (ext === "csv" || ext === "xlsx" || ext === "xls") return FileSpreadsheet;
-  if (ext === "json") return FileJson;
-  return FileText;
+const FILE_ICONS: Record<string, typeof FileText> = {
+  csv: FileSpreadsheet,
+  xlsx: FileSpreadsheet,
+  xls: FileSpreadsheet,
+  json: FileJson,
+};
+
+function DocumentIcon({ name, className, strokeWidth }: { name: string; className?: string; strokeWidth?: number }) {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  const Icon = FILE_ICONS[ext] ?? FileText;
+  return <Icon className={className} strokeWidth={strokeWidth} />;
 }
 
 function formatSize(bytes: number): string {
@@ -109,7 +117,6 @@ function DocumentRow({
     }
   };
 
-  const Icon = getFileIcon(doc.name);
   const canDownload = !!downloadUrl || !doc.storageId;
 
   const controlButtonClass =
@@ -123,7 +130,7 @@ function DocumentRow({
           "bg-[#6CB4EE]/30",
         )}
       >
-        <Icon className="size-7 text-[#3D4035]" strokeWidth={2} />
+        <DocumentIcon name={doc.name} className="size-7 text-[#3D4035]" strokeWidth={2} />
       </div>
 
       <div className="min-w-0 flex-1 basis-32">
@@ -273,9 +280,15 @@ export function DocumentsSection() {
               Add new
             </Button>
           ) : (
-            <span className="text-[12px] text-[#3D4035]/50">
-              Upgrade to Pro to upload documents
-            </span>
+            <Link
+              href="/ezcharts"
+              className="relative inline-flex items-center gap-2 rounded-xl border border-[#6C5DD3]/30 bg-[#6C5DD3]/10 px-4 py-2 text-[12px] font-semibold text-[#6C5DD3] transition-colors hover:bg-[#6C5DD3]/20"
+              title="Upgrade to Pro to upload documents"
+            >
+              <Plus className="size-3.5" />
+              Add new
+              <Crown className="size-3 text-[#6C5DD3]" />
+            </Link>
           )
         }
       />

@@ -1,4 +1,5 @@
 import { convexBetterAuthNextJs } from "@convex-dev/better-auth/nextjs";
+import { resolveConvexSiteUrl } from "./convex-site-url";
 
 /**
  * Server-side auth helpers for Next.js.
@@ -19,5 +20,5 @@ export const {
   fetchAuthAction,
 } = convexBetterAuthNextJs({
   convexUrl: process.env.NEXT_PUBLIC_CONVEX_URL!,
-  convexSiteUrl: process.env.NEXT_PUBLIC_CONVEX_SITE_URL!,
+  convexSiteUrl: resolveConvexSiteUrl(),
 });

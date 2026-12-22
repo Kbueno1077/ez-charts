@@ -69,8 +69,18 @@ export const horizontalBarThinSchema = z.array(keyValueItem).min(1);
 export const verticalBarSchema = z.array(keyValueItem).min(1);
 export const verticalBarMultiSchema = z.array(multiBarItem).min(1);
 
+const barLineItem = z.object({
+  key: z.string(),
+  barValue: z.number(),
+  lineValue: z.number(),
+  barColor: z.string().nullable(),
+  lineColor: z.string().nullable(),
+});
+export const barLineSchema = z.array(barLineItem).min(1);
+
 export const lineSchema = z.array(lineSeries).min(1).max(1);
 export const lineMultiSchema = z.array(lineSeries).min(1);
+export const areaSchema = lineSchema;
 
 export const pieSchema = z.array(pieItem).min(1);
 export const pieImageSchema = z.array(pieItem).min(1);
@@ -101,8 +111,19 @@ export const benchmarkSchema = z
   )
   .min(1);
 
+export const funnelSchema = benchmarkSchema;
+
 export const treemapSchema = z.array(treemapItem).min(1);
 export const scatterSchema = z.array(scatterPoint).min(1);
+
+const bubblePoint = z.object({
+  name: z.string().describe("Item label"),
+  sector: z.string().describe("Category/group for color"),
+  value: z.number().describe("Size of bubble"),
+  color: z.string().nullable(),
+});
+
+export const bubbleSchema = z.array(bubblePoint).min(1);
 
 /** Rosencharts chartType → schema map */
 export const ROSENCHARTS_OUTPUT_SCHEMAS: Record<string, z.ZodType<unknown>> = {
@@ -113,8 +134,10 @@ export const ROSENCHARTS_OUTPUT_SCHEMAS: Record<string, z.ZodType<unknown>> = {
   "horizontal-bar-thin": horizontalBarThinSchema,
   "vertical-bar": verticalBarSchema,
   "vertical-bar-multi": verticalBarMultiSchema,
+  "bar-line": barLineSchema,
   line: lineSchema,
   "line-multi": lineMultiSchema,
+  area: areaSchema,
   pie: pieSchema,
   "pie-image": pieImageSchema,
   donut: donutSchema,
@@ -124,6 +147,8 @@ export const ROSENCHARTS_OUTPUT_SCHEMAS: Record<string, z.ZodType<unknown>> = {
   breakdown: breakdownSchema,
   "breakdown-thin": breakdownThinSchema,
   benchmark: benchmarkSchema,
+  funnel: funnelSchema,
   treemap: treemapSchema,
   scatter: scatterSchema,
+  bubble: bubbleSchema,
 };

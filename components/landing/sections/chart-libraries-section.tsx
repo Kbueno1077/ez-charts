@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { renderChart } from "@/lib/chart-render";
+import { renderChart } from "@/lib/chart/chart-render";
 import { shadcnExampleData } from "@/components/charts/shadcn-charts/fixture/exampleChartsData";
 import { data as rosenchartsData } from "@/components/charts/rosencharts/fixture/exampleChartsData";
-import { LIBRARY_DISPLAY } from "@/lib/chart-keys";
+import { LIBRARY_DISPLAY } from "@/lib/chart/chart-keys";
 
 const RC_TYPES = ["donut", "treemap", "scatter", "breakdown"] as const;
 const rcCharts = RC_TYPES.map(
@@ -43,8 +43,10 @@ export function ChartLibrariesSection() {
 
   const item = CHART_SAMPLES[index];
   const chart = renderChart(item.data, item.chartType, {
-    withTooltip: "withTooltip" in item ? item.withTooltip : true,
-    withAnimation: "withAnimation" in item ? item.withAnimation : true,
+    chartSettings: {
+      withTooltip: "withTooltip" in item ? item.withTooltip : true,
+      withAnimation: "withAnimation" in item ? item.withAnimation : true,
+    },
     className: "min-h-[280px] w-full",
   });
 
@@ -63,8 +65,9 @@ export function ChartLibrariesSection() {
           </div>
           <div className="flex max-w-sm flex-col gap-6">
             <p className="text-sm font-medium leading-relaxed text-slate-500">
-              {LIBRARY_DISPLAY.rosencharts} and {LIBRARY_DISPLAY.shadcn} — bar, donut, scatter, treemap, breakdown.
-              Pick the right chart for your data.
+              {LIBRARY_DISPLAY.rosencharts} and {LIBRARY_DISPLAY.shadcn} — bar,
+              donut, scatter, treemap, breakdown. Pick the right chart for your
+              data.
             </p>
             <div className=" flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">

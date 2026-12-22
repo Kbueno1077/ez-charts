@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | EZ Charts",
-  description: "EZ Charts terms of service — terms and conditions for using our platform.",
+  title: "Terms of Service",
+  description: "Terms and conditions for using Ez2Chart.",
 };
 
 export default function TermsLayout({

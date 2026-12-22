@@ -22,6 +22,9 @@ import {
   pieChartImageData,
 } from "./PieChart";
 import { scatterChartData } from "./ScatterChart";
+import { bubbleChartData } from "./BubbleChart";
+import { areaChartData } from "./AreaChart";
+import { funnelChartData } from "./FunnelChart";
 import { treeMapChartData } from "./TreemapCharts";
 
 export const data = [
@@ -96,6 +99,21 @@ export const data = [
   },
 
   {
+    id: "7.5",
+    name: "Bar + Line",
+    chartType: "bar-line",
+    data: [
+      { key: "Jan", barValue: 34.7, lineValue: 12 },
+      { key: "Feb", barValue: 41.2, lineValue: 18 },
+      { key: "Mar", barValue: 38.1, lineValue: 15 },
+      { key: "Apr", barValue: 52.3, lineValue: 22 },
+      { key: "May", barValue: 45.8, lineValue: 19 },
+    ],
+    withTooltip: true,
+    withAnimation: true,
+  },
+
+  {
     id: "8",
     name: "Breakdown",
     chartType: "breakdown",
@@ -135,6 +153,15 @@ export const data = [
     name: "Lines Chart Multiple",
     chartType: "line-multi",
     data: lineChartMultipleData,
+    withTooltip: true,
+    withAnimation: true,
+  },
+
+  {
+    id: "11.5",
+    name: "Area Chart",
+    chartType: "area",
+    data: areaChartData,
     withTooltip: true,
     withAnimation: true,
   },
@@ -214,6 +241,24 @@ export const data = [
     name: "Scatter Chart",
     chartType: "scatter",
     data: scatterChartData,
+    withTooltip: true,
+    withAnimation: true,
+  },
+
+  {
+    id: "22",
+    name: "Bubble Chart",
+    chartType: "bubble",
+    data: bubbleChartData,
+    withTooltip: true,
+    withAnimation: true,
+  },
+
+  {
+    id: "23",
+    name: "Funnel Chart",
+    chartType: "funnel",
+    data: funnelChartData,
     withTooltip: true,
     withAnimation: true,
   },
