@@ -23,6 +23,11 @@ import { z } from "zod";
 
 export const maxDuration = 30;
 
+const chatModel = openai.responses("gpt-6-luna");
+const chatProviderOptions = {
+  openai: { forceReasoning: true, reasoningEffort: "low" },
+};
+
 export async function POST(req: Request) {
   try {
     // ── Arcjet protection ──────────────────────────────────────────
@@ -64,8 +69,8 @@ export async function POST(req: Request) {
 
     // ── Step 1: Guardrail ──────────────────────────────────────────
     const { output: guardrail } = await generateText({
-      model: openai("gpt-5-nano"),
-      providerOptions: { openai: { reasoningEffort: "minimal" } },
+      model: chatModel,
+      providerOptions: chatProviderOptions,
       output: Output.object({
         schema: z.object({
           isRelevant: z
@@ -111,8 +116,8 @@ export async function POST(req: Request) {
     const outputSchema = zodSchema(buildOutputSchema(selectedChartKey));
 
     const result = streamText({
-      model: openai("gpt-5-nano"),
-      providerOptions: { openai: { reasoningEffort: "minimal" } },
+      model: chatModel,
+      providerOptions: chatProviderOptions,
       messages: await convertToModelMessages(messages),
       output: Output.object({
         schema: outputSchema,
