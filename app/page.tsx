@@ -1,16 +1,15 @@
 import { AIChatSection } from "@/components/landing/sections/ai-chat-section";
 import { ChartLibrariesSection } from "@/components/landing/sections/chart-libraries-section";
-import { CTASection } from "@/components/landing/sections/cta-section";
 import { FeaturesSection } from "@/components/landing/sections/features-section";
 import { FooterSection } from "@/components/landing/sections/footer-section";
 import { HeroSection } from "@/components/landing/sections/hero-section";
 import { HowToUseSection } from "@/components/landing/sections/how-to-use-section";
 import { ManualStudioSection } from "@/components/landing/sections/manual-studio-section";
 import { LandingNavbar } from "@/components/landing/sections/navbar-section";
-import { PricingSection } from "@/components/landing/sections/pricing-section";
 import { PromptExamplesSection } from "@/components/landing/sections/prompt-examples-section";
 import { TemplatesSection } from "@/components/landing/sections/templates-section";
 import { TrustedBySection } from "@/components/landing/sections/trusted-by-section";
+import { TryDemoSection } from "@/components/landing/sections/try-demo-section";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -33,8 +32,7 @@ export default function LandingPage() {
         <TemplatesSection />
         <ChartLibrariesSection />
         <HowToUseSection />
-        <PricingSection />
-        <CTASection />
+        <TryDemoSection />
         <FooterSection />
       </main>
     </div>

@@ -58,10 +58,10 @@ export function FooterSection() {
               </li>
               <li>
                 <Link
-                  href="#plans"
+                  href="#try-demo"
                   className="transition-colors hover:text-[#6C5DD3]"
                 >
-                  Plans
+                  Try Demo
                 </Link>
               </li>
             </ul>

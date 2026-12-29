@@ -105,42 +105,28 @@ export function LandingNavbar() {
           </Link>
 
           {/* Desktop nav */}
-          <div className="hidden items-center gap-1 rounded-full bg-slate-100/80 px-1 py-1 lg:flex">
-            {!hideMarketingLinks && (
-              <>
-                <a
-                  href="#features"
-                  className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
-                >
-                  Features
-                </a>
-                <Link
-                  href="/examples"
-                  className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
-                >
-                  Templates
-                </Link>
-                <a
-                  href="#plans"
-                  className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
-                >
-                  Plans
-                </a>
-                <Link
-                  href="/contact"
-                  className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
-                >
-                  Contact
-                </Link>
-              </>
-            )}
-            <Link
-              href="/opinions"
-              className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
-            >
-              Opinions
-            </Link>
-          </div>
+          {!hideMarketingLinks && (
+            <div className="hidden items-center gap-1 rounded-full bg-slate-100/80 px-1 py-1 lg:flex">
+              <a
+                href="#features"
+                className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
+              >
+                Features
+              </a>
+              <Link
+                href="/examples"
+                className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
+              >
+                Templates
+              </Link>
+              <Link
+                href="/contact"
+                className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
+              >
+                Contact
+              </Link>
+            </div>
+          )}
 
           {/* Mobile menu */}
           <Popover>
@@ -173,27 +159,15 @@ export function LandingNavbar() {
                     >
                       Templates
                     </Link>
-                    <a
-                      href="#plans"
-                      className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                    >
-                      Plans
-                    </a>
                     <Link
                       href="/contact"
                       className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
                     >
                       Contact
                     </Link>
+                    <div className="my-1 h-px bg-slate-200" />
                   </>
                 )}
-                <Link
-                  href="/opinions"
-                  className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                >
-                  Opinions
-                </Link>
-                <div className="my-1 h-px bg-slate-200" />
                 {session?.user ? (
                   <>
                     <Link
@@ -245,11 +219,12 @@ export function LandingNavbar() {
                       Sign in
                     </Link>
                     <Link
-                      href="/sign-up"
+                      href="/ezcharts"
                       className="flex items-center justify-center gap-2 rounded-xl bg-[#6C5DD3] px-3 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#5a4dbf]"
                     >
-                      Start for Free
+                      TRY DEMO
                       <svg
+                        aria-hidden="true"
                         className="size-4"
                         fill="none"
                         stroke="currentColor"
@@ -342,11 +317,12 @@ export function LandingNavbar() {
                   Sign in
                 </Link>
                 <Link
-                  href="/sign-up"
+                  href="/ezcharts"
                   className="flex items-center gap-2 rounded-full bg-[#6C5DD3] px-5 py-2.5 text-sm font-medium text-white shadow-md transition-colors hover:bg-[#5a4dbf]"
                 >
-                  Start for Free
+                  TRY DEMO
                   <svg
+                    aria-hidden="true"
                     className="size-4"
                     fill="none"
                     stroke="currentColor"
