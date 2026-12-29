@@ -37,7 +37,6 @@ import {
   LayoutGrid,
   LogOut,
   Mail,
-  MessageSquare,
   Pencil,
   Plus,
   User,
@@ -45,7 +44,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 
 const PLAN_ICONS = { free: Coffee, pro: Zap, max: Crown } as const;
 
@@ -53,7 +52,6 @@ const navItems = [
   { label: "Home", href: "/ezcharts", icon: Home },
   { label: "Examples", href: "/ezcharts/examples", icon: LayoutGrid },
   { label: "Contact us", href: "/contact", icon: Mail },
-  { label: "Opinions", href: "/opinions", icon: MessageSquare },
 ] as const;
 
 function AppNavbarInner() {

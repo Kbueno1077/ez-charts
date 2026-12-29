@@ -163,15 +163,7 @@ export function PlansDialog({ open, onOpenChange }: PlansDialogProps) {
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 flex-col items-end gap-3">
-                      <span
-                        className={cn(
-                          "text-[22px] sm:text-[24px] font-bold",
-                          isPro ? "text-white" : "text-[#3D4035]",
-                        )}
-                      >
-                        $x.xx
-                      </span>
+                    <div className="shrink-0">
                       {!isCurrent ? (
                         <Button
                           size="sm"

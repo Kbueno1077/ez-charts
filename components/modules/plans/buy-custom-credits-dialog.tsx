@@ -107,7 +107,7 @@ export function BuyCustomCreditsDialog({
 
           <div
             className={cn(
-              "flex items-center justify-between rounded-2xl bg-[#E9EEF0]/80 px-4 py-3.5 ring-1 ring-[#3D4035]/6",
+              "rounded-2xl bg-[#E9EEF0]/80 px-4 py-3.5 ring-1 ring-[#3D4035]/6",
               !credits && "opacity-60",
             )}
           >
@@ -124,9 +124,6 @@ export function BuyCustomCreditsDialog({
                 )}
               </span>
             </div>
-            <span className="text-[17px] font-bold tabular-nums text-[#3D4035]">
-              $x.xx
-            </span>
           </div>
 
           <Button
